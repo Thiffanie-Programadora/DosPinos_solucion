@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { CheckCircle2, MessageCircle } from 'lucide-react'
 import AppHeader from './components/AppHeader'
 import CoolerPanel from './components/CoolerPanel'
+import QrModal from './components/QrModal'
+import QrStickerCard from './components/QrStickerCard'
 import RecentTickets from './components/RecentTickets'
 import SecurityTicketModal from './components/SecurityTicketModal'
 import SecurityValidationCard from './components/SecurityValidationCard'
@@ -9,19 +11,23 @@ import WhatsAppTicketCard from './components/WhatsAppTicketCard'
 import { MOCK_STORES, STUDIO_CONFIG } from './data/mockStores'
 import { getStockStatus } from './utils/formatters'
 import {
+  getDefaultQrBaseUrl,
+  getRoleFromUrl,
   getStoreIdFromUrl,
   loadStoreState,
   resetStoreState,
   saveStoreState,
-  syncStoreIdToUrl,
+  syncUrlParams,
 } from './utils/storage'
 import { buildTicketPayload } from './utils/whatsappTicket'
 
 export default function App() {
   const [storesMap, setStoresMap] = useState(() => loadStoreState())
   const [activeStoreId, setActiveStoreId] = useState(() => getStoreIdFromUrl())
-  const [role, setRole] = useState('pulpero')
+  const [role, setRole] = useState(() => getRoleFromUrl())
   const [isModalOpen, setIsModalOpen] = useState(false)
+  const [qrModalRole, setQrModalRole] = useState(null)
+  const [qrBaseUrl, setQrBaseUrl] = useState(() => getDefaultQrBaseUrl())
   const [verifiedTicket, setVerifiedTicket] = useState(null)
   const [highlightSecurity, setHighlightSecurity] = useState(false)
   const [toast, setToast] = useState('')
@@ -33,8 +39,8 @@ export default function App() {
   }, [storesMap])
 
   useEffect(() => {
-    syncStoreIdToUrl(activeStoreId)
-  }, [activeStoreId])
+    syncUrlParams(activeStoreId, role)
+  }, [activeStoreId, role])
 
   useEffect(() => {
     if (!toast) return undefined
@@ -158,6 +164,39 @@ export default function App() {
     showToast('Visita del agente registrada correctamente.')
   }
 
+  function handleApplyAgentRefill(refillPlan) {
+    const qtyById = Object.fromEntries(
+      refillPlan.map((entry) => [entry.id, entry.qtyToDrop]),
+    )
+    const totalDelivered = refillPlan.reduce((sum, entry) => sum + entry.qtyToDrop, 0)
+
+    setVerifiedTicket(null)
+    setStoresMap((prev) => {
+      const store = prev[activeStoreId]
+      const updatedInventory = store.inventory.map((item) => {
+        const added = qtyById[item.id] || 0
+        const nextStock = item.stock + added
+        return {
+          ...item,
+          stock: nextStock,
+          lastVisitStock: nextStock,
+        }
+      })
+
+      return {
+        ...prev,
+        [activeStoreId]: {
+          ...store,
+          lastVisit: new Date().toISOString(),
+          inventory: updatedInventory,
+          draftOrder: {},
+        },
+      }
+    })
+
+    showToast(`Entrega aplicada: +${totalDelivered} unidades rellenadas en cámara fría.`)
+  }
+
   function handleResetInventory() {
     const fresh = resetStoreState()
     setStoresMap(fresh)
@@ -213,10 +252,11 @@ export default function App() {
         activeStoreId={activeStoreId}
         onSelectStore={handleSelectStore}
         onResetInventory={handleResetInventory}
+        onOpenQrModal={(initialRole) => setQrModalRole(initialRole)}
       />
 
       {/* Main responsive 2-column business workspace */}
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-7 sm:px-6 lg:px-8 lg:py-10">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-7 sm:px-6 lg:px-8 lg:py-10 print:hidden">
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-8">
           {/* Left: Interactive Cooler Inventory Panel */}
           <div className="lg:col-span-7">
@@ -224,17 +264,26 @@ export default function App() {
               store={activeStore}
               role={role}
               onChangeRole={setRole}
+              selectedItems={selectedItems}
               totalUnits={totalUnits}
               onChangeOrderQty={handleChangeOrderQty}
               onChangeLiveStock={handleChangeLiveStock}
               onSuggestMissing={handleSuggestMissing}
               onRecordVisit={handleRecordVisit}
+              onApplyAgentRefill={handleApplyAgentRefill}
               onRequestSendTicket={handleRequestSendTicket}
+              onOpenQrModal={(initialRole) => setQrModalRole(initialRole)}
             />
           </div>
 
-          {/* Right: Security Validation Card + WhatsApp Ticket Card */}
+          {/* Right: Scannable QR Card + Security Validation + WhatsApp Ticket */}
           <aside className="space-y-5 lg:sticky lg:top-6 lg:col-span-5">
+            <QrStickerCard
+              store={activeStore}
+              qrBaseUrl={qrBaseUrl}
+              onOpenModal={(initialRole) => setQrModalRole(initialRole)}
+            />
+
             <SecurityValidationCard
               key={activeStoreId}
               store={activeStore}
@@ -258,7 +307,7 @@ export default function App() {
       </main>
 
       {/* Studio Footer */}
-      <footer className="border-t border-slate-200/80 bg-white">
+      <footer className="border-t border-slate-200/80 bg-white print:hidden">
         <div className="mx-auto max-w-6xl px-4 py-7 text-center sm:px-6 lg:px-8">
           <a
             href={`https://wa.me/${STUDIO_CONFIG.whatsappNumber}`}
@@ -305,7 +354,7 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed top-4 right-4 z-50 flex max-w-sm items-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-xs font-medium text-white shadow-xl"
+          className="fixed top-4 right-4 z-50 flex max-w-sm items-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-xs font-medium text-white shadow-xl print:hidden"
         >
           <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
           <span>{toast}</span>
@@ -319,6 +368,17 @@ export default function App() {
           selectedItems={selectedItems}
           onClose={() => setIsModalOpen(false)}
           onTicketCreated={handleTicketCreated}
+        />
+      )}
+
+      {/* Printable / Scannable QR Sticker Modal */}
+      {qrModalRole && (
+        <QrModal
+          store={activeStore}
+          initialRole={qrModalRole}
+          qrBaseUrl={qrBaseUrl}
+          onChangeQrBaseUrl={setQrBaseUrl}
+          onClose={() => setQrModalRole(null)}
         />
       )}
     </div>

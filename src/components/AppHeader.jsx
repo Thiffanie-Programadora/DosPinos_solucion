@@ -1,4 +1,4 @@
-import { RotateCcw, Store } from 'lucide-react'
+import { QrCode, RotateCcw, Store } from 'lucide-react'
 import { MOCK_STORES, STUDIO_CONFIG } from '../data/mockStores'
 import DosPinosLogo from './DosPinosLogo'
 
@@ -7,9 +7,10 @@ export default function AppHeader({
   activeStoreId,
   onSelectStore,
   onResetInventory,
+  onOpenQrModal,
 }) {
   return (
-    <header className="relative overflow-hidden border-b border-slate-200/70 bg-gradient-to-b from-white via-white to-slate-50/70">
+    <header className="relative overflow-hidden border-b border-slate-200/70 bg-gradient-to-b from-white via-white to-slate-50/70 print:hidden">
       {/* Top operational utility bar */}
       <div className="border-b border-slate-100 bg-white/90 backdrop-blur">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-2 sm:px-6 lg:px-8">
@@ -23,7 +24,7 @@ export default function AppHeader({
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <div className="relative flex items-center">
               <Store className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-slate-400" />
               <label htmlFor="store-selector" className="sr-only">
@@ -48,12 +49,21 @@ export default function AppHeader({
 
             <button
               type="button"
+              onClick={() => onOpenQrModal('pulpero')}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#16467A] px-2.5 py-1.5 text-xs font-semibold text-white transition hover:bg-[#113761] active:scale-[0.98]"
+            >
+              <QrCode className="h-3.5 w-3.5" />
+              <span>QR Cámara</span>
+            </button>
+
+            <button
+              type="button"
               onClick={onResetInventory}
               title="Restablecer inventario inicial del punto de venta"
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 active:scale-[0.98]"
             >
               <RotateCcw className="h-3.5 w-3.5 text-slate-500" />
-              <span>Restablecer</span>
+              <span className="hidden sm:inline">Restablecer</span>
             </button>
           </div>
         </div>

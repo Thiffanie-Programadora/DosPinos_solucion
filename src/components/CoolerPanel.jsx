@@ -1,4 +1,11 @@
-import { AlertTriangle, CheckCircle2, ClipboardCheck, Sparkles } from 'lucide-react'
+import {
+  AlertTriangle,
+  CheckCircle2,
+  ClipboardCheck,
+  PackageCheck,
+  QrCode,
+  Sparkles,
+} from 'lucide-react'
 import { formatRelativeVisit, getStockStatus } from '../utils/formatters'
 import DosPinosLogo from './DosPinosLogo'
 import ProductCard from './ProductCard'
@@ -7,36 +14,72 @@ export default function CoolerPanel({
   store,
   role,
   onChangeRole,
+  selectedItems,
   totalUnits,
   onChangeOrderQty,
   onChangeLiveStock,
   onSuggestMissing,
   onRecordVisit,
+  onApplyAgentRefill,
   onRequestSendTicket,
+  onOpenQrModal,
 }) {
   const lowStockCount = store.inventory.filter(
     (item) => getStockStatus(item.stock, item.minStock).isLow,
   ).length
 
+  // Exact list of items the agent needs to drop off & refill when arriving
+  const agentRefillPlan =
+    selectedItems.length > 0
+      ? selectedItems.map((item) => ({
+          id: item.id,
+          name: item.name,
+          qtyToDrop: item.qty,
+        }))
+      : store.inventory
+          .filter((item) => item.targetStock > item.stock)
+          .map((item) => ({
+            id: item.id,
+            name: item.name,
+            qtyToDrop: item.targetStock - item.stock,
+          }))
+
+  const totalUnitsToDrop = agentRefillPlan.reduce(
+    (sum, item) => sum + item.qtyToDrop,
+    0,
+  )
+
   return (
     <section className="overflow-hidden rounded-[1.75rem] border border-slate-200/90 bg-white p-5 shadow-[0_18px_50px_-20px_rgba(15,23,42,0.16)] sm:p-6">
-      {/* Dos Pinos emblem + cooler title */}
-      <div className="flex items-center gap-3.5">
-        <div className="shrink-0 rounded-full ring-4 ring-emerald-50">
-          <DosPinosLogo className="h-12 w-12" />
+      {/* Dos Pinos emblem + cooler title + QR button */}
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3.5">
+          <div className="shrink-0 rounded-full ring-4 ring-emerald-50">
+            <DosPinosLogo className="h-12 w-12" />
+          </div>
+          <div className="min-w-0">
+            <h2 className="text-base font-extrabold uppercase leading-tight tracking-tight text-slate-900 sm:text-lg">
+              {store.coolerLabel} · {store.name}
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-500">
+              Última visita:{' '}
+              <strong className="font-semibold text-slate-700">
+                {formatRelativeVisit(store.lastVisit)}
+              </strong>{' '}
+              · Agente {store.agentName}
+            </p>
+          </div>
         </div>
-        <div className="min-w-0 flex-1">
-          <h2 className="text-base font-extrabold uppercase leading-tight tracking-tight text-slate-900 sm:text-lg">
-            {store.coolerLabel} · {store.name}
-          </h2>
-          <p className="mt-0.5 text-xs text-slate-500">
-            Última visita:{' '}
-            <strong className="font-semibold text-slate-700">
-              {formatRelativeVisit(store.lastVisit)}
-            </strong>{' '}
-            · Agente {store.agentName}
-          </p>
-        </div>
+
+        <button
+          type="button"
+          onClick={() => onOpenQrModal(role)}
+          title="Ver código QR de esta cámara fría"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-[#16467A] transition hover:border-[#16467A]/40 hover:bg-sky-50"
+        >
+          <QrCode className="h-4 w-4" />
+          <span className="hidden sm:inline">Ver QR</span>
+        </button>
       </div>
 
       {/* Single-line dual role segmented toggle */}
@@ -73,7 +116,7 @@ export default function CoolerPanel({
         </button>
       </div>
 
-      {/* Alert / mode status banner */}
+      {/* Alert / Agent Refill Summary */}
       {role === 'pulpero' ? (
         <div
           className={`mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-semibold ${
@@ -109,18 +152,79 @@ export default function CoolerPanel({
           )}
         </div>
       ) : (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-200/80 bg-sky-50/80 px-3.5 py-2.5 text-xs text-slate-700">
-          <span className="font-medium">
-            Modo Agente: actualiza el stock físico en cámara (guardado automático).
-          </span>
-          <button
-            type="button"
-            onClick={onRecordVisit}
-            className="inline-flex items-center gap-1 rounded-lg bg-[#16467A] px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-[#113761]"
-          >
-            <ClipboardCheck className="h-3.5 w-3.5" />
-            Registrar visita hoy
-          </button>
+        <div className="mt-4 rounded-2xl border border-sky-200/90 bg-sky-50/75 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <PackageCheck className="h-4 w-4 text-[#16467A]" />
+              <h3 className="text-xs font-extrabold text-[#16467A] uppercase">
+                Guía de reposición para el agente
+              </h3>
+            </div>
+            <span className="rounded-full bg-[#16467A] px-2.5 py-0.5 text-[11px] font-bold text-white tabular-nums">
+              {totalUnitsToDrop > 0
+                ? `Dejar ${totalUnitsToDrop} uds hoy`
+                : 'Cámara llena'}
+            </span>
+          </div>
+
+          {agentRefillPlan.length > 0 ? (
+            <>
+              <p className="mt-1.5 text-xs text-slate-600">
+                {selectedItems.length > 0
+                  ? 'Pedido listo solicitado por la pulpería para rellenar en esta visita:'
+                  : 'Faltantes calculados para completar la capacidad óptima de la cámara:'}
+              </p>
+
+              <ul className="mt-2.5 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                {agentRefillPlan.map((item) => (
+                  <li
+                    key={item.id}
+                    className="flex items-center justify-between rounded-lg bg-white/90 px-2.5 py-1.5 text-xs ring-1 ring-sky-200/70"
+                  >
+                    <span className="truncate font-medium text-slate-700">
+                      {item.name}
+                    </span>
+                    <strong className="ml-2 shrink-0 font-extrabold text-[#16467A] tabular-nums">
+                      +{item.qtyToDrop} u.
+                    </strong>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => onApplyAgentRefill(agentRefillPlan)}
+                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#0F9D58] px-3.5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-[#0B8A4B]"
+                >
+                  <CheckCircle2 className="h-4 w-4" />
+                  Confirmar entrega y rellenar ({totalUnitsToDrop} u.)
+                </button>
+                <button
+                  type="button"
+                  onClick={onRecordVisit}
+                  className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                >
+                  <ClipboardCheck className="h-3.5 w-3.5" />
+                  Solo registrar visita
+                </button>
+              </div>
+            </>
+          ) : (
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs text-slate-600">
+                La cámara fría ya se encuentra en su nivel óptimo.
+              </p>
+              <button
+                type="button"
+                onClick={onRecordVisit}
+                className="inline-flex items-center gap-1 rounded-lg bg-[#16467A] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#113761]"
+              >
+                <ClipboardCheck className="h-3.5 w-3.5" />
+                Registrar visita hoy
+              </button>
+            </div>
+          )}
         </div>
       )}
 

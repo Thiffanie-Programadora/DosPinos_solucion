@@ -1,6 +1,7 @@
 import { DEFAULT_STORE_ID, MOCK_STORES } from '../data/mockStores'
 
 const STORAGE_KEY = 'dospinos_solucion_state_v2'
+const LOCAL_NETWORK_FALLBACK = 'http://192.168.1.46:5173'
 
 function buildInitialDraft(inventory) {
   const draft = {}
@@ -116,12 +117,56 @@ export function getStoreIdFromUrl() {
   return DEFAULT_STORE_ID
 }
 
-export function syncStoreIdToUrl(storeId) {
+export function getRoleFromUrl() {
+  try {
+    const params = new URLSearchParams(window.location.search)
+    const role = params.get('role')
+    if (role === 'agente' || role === 'pulpero') {
+      return role
+    }
+  } catch {
+    // Fallback to pulpero
+  }
+  return 'pulpero'
+}
+
+export function syncUrlParams(storeId, role) {
   try {
     const url = new URL(window.location.href)
     url.searchParams.set('store', storeId)
+    if (role === 'agente') {
+      url.searchParams.set('role', 'agente')
+    } else {
+      url.searchParams.delete('role')
+    }
     window.history.replaceState({}, '', url.toString())
   } catch {
     // Ignore history restrictions
   }
+}
+
+export function getDefaultQrBaseUrl() {
+  const configured = import.meta.env.VITE_PUBLIC_URL
+  if (configured) {
+    return configured.replace(/\/$/, '')
+  }
+
+  try {
+    const { hostname, origin } = window.location
+    if (hostname === 'localhost' || hostname === '127.0.0.1') {
+      return LOCAL_NETWORK_FALLBACK
+    }
+    return origin
+  } catch {
+    return LOCAL_NETWORK_FALLBACK
+  }
+}
+
+export function buildCoolerQrUrl(baseUrl, storeId, targetRole = 'pulpero') {
+  const cleanBase = (baseUrl || getDefaultQrBaseUrl()).replace(/\/$/, '')
+  const params = new URLSearchParams({ store: storeId })
+  if (targetRole === 'agente') {
+    params.set('role', 'agente')
+  }
+  return `${cleanBase}/?${params.toString()}`
 }

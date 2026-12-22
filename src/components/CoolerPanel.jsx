@@ -28,42 +28,91 @@ export default function CoolerPanel({
   onOpenQrModal,
 }) {
   const [searchQuery, setSearchQuery] = useState('')
-  const [activeFilter, setActiveFilter] = useState('Todos')
+  const [activeCategory, setActiveCategory] = useState('Todos')
+  const [activeSubcategory, setActiveSubcategory] = useState('Todas')
 
   const lowStockCount = store.inventory.filter(
     (item) => getStockStatus(item.stock, item.minStock).isLow,
   ).length
 
+  const orderedCount = store.inventory.filter(
+    (item) => (store.draftOrder[item.id] || 0) > 0,
+  ).length
+
   const categories = useMemo(() => {
     const unique = Array.from(new Set(store.inventory.map((item) => item.category)))
-    return ['Todos', 'Stock bajo', ...unique]
+    return ['Todos', 'Stock bajo', 'En pedido', ...unique]
   }, [store.inventory])
+
+  const subcategories = useMemo(() => {
+    if (
+      activeCategory === 'Todos' ||
+      activeCategory === 'Stock bajo' ||
+      activeCategory === 'En pedido'
+    ) {
+      return []
+    }
+    const unique = Array.from(
+      new Set(
+        store.inventory
+          .filter((item) => item.category === activeCategory)
+          .map((item) => item.subcategory)
+          .filter(Boolean),
+      ),
+    )
+    return unique.length > 1 ? ['Todas', ...unique] : []
+  }, [store.inventory, activeCategory])
+
+  const effectiveSubcategory = subcategories.includes(activeSubcategory)
+    ? activeSubcategory
+    : 'Todas'
 
   const filteredInventory = useMemo(() => {
     return store.inventory.filter((item) => {
-      if (activeFilter === 'Stock bajo') {
+      if (activeCategory === 'Stock bajo') {
         if (!getStockStatus(item.stock, item.minStock).isLow) return false
-      } else if (activeFilter !== 'Todos') {
-        if (item.category !== activeFilter) return false
+      } else if (activeCategory === 'En pedido') {
+        if ((store.draftOrder[item.id] || 0) <= 0) return false
+      } else if (activeCategory !== 'Todos') {
+        if (item.category !== activeCategory) return false
+        if (
+          effectiveSubcategory !== 'Todas' &&
+          item.subcategory !== effectiveSubcategory
+        ) {
+          return false
+        }
       }
 
       if (searchQuery.trim()) {
         const q = searchQuery.trim().toLowerCase()
-        const matchName = item.name.toLowerCase().includes(q)
-        const matchCat = item.category.toLowerCase().includes(q)
-        const matchSku = item.sku.toLowerCase().includes(q)
-        if (!matchName && !matchCat && !matchSku) return false
+        const haystack = [
+          item.name,
+          item.presentation,
+          item.category,
+          item.subcategory,
+          item.sku,
+        ]
+          .filter(Boolean)
+          .join(' ')
+          .toLowerCase()
+        if (!haystack.includes(q)) return false
       }
       return true
     })
-  }, [store.inventory, activeFilter, searchQuery])
+  }, [
+    store.inventory,
+    store.draftOrder,
+    activeCategory,
+    effectiveSubcategory,
+    searchQuery,
+  ])
 
-  // Exact list of items the agent needs to drop off & refill when arriving
   const agentRefillPlan =
     selectedItems.length > 0
       ? selectedItems.map((item) => ({
           id: item.id,
           name: item.name,
+          presentation: item.presentation,
           qtyToDrop: item.qty,
         }))
       : store.inventory
@@ -71,6 +120,7 @@ export default function CoolerPanel({
           .map((item) => ({
             id: item.id,
             name: item.name,
+            presentation: item.presentation,
             qtyToDrop: item.targetStock - item.stock,
           }))
 
@@ -96,7 +146,7 @@ export default function CoolerPanel({
               <strong className="font-semibold text-slate-700">
                 {formatRelativeVisit(store.lastVisit)}
               </strong>{' '}
-              · Agente {store.agentName} · {store.inventory.length} productos
+              · Agente {store.agentName} · {store.inventory.length} líneas activas
             </p>
           </div>
         </div>
@@ -201,19 +251,24 @@ export default function CoolerPanel({
             <>
               <p className="mt-1.5 text-xs text-slate-600">
                 {selectedItems.length > 0
-                  ? 'Pedido listo solicitado por la pulpería para rellenar en esta visita:'
-                  : 'Faltantes calculados para completar la capacidad óptima de la cámara:'}
+                  ? 'Pedido solicitado por la pulpería con su presentación exacta:'
+                  : 'Faltantes calculados para completar la capacidad óptima:'}
               </p>
 
-              <ul className="mt-2.5 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+              <ul className="mt-2.5 grid max-h-44 grid-cols-1 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-2">
                 {agentRefillPlan.map((item) => (
                   <li
                     key={item.id}
                     className="flex items-center justify-between rounded-lg bg-white/90 px-2.5 py-1.5 text-xs ring-1 ring-sky-200/70"
                   >
-                    <span className="truncate font-medium text-slate-700">
-                      {item.name}
-                    </span>
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold text-slate-800">
+                        {item.name}
+                      </p>
+                      <p className="truncate text-[10px] text-slate-500">
+                        {item.presentation}
+                      </p>
+                    </div>
                     <strong className="ml-2 shrink-0 font-extrabold text-[#16467A] tabular-nums">
                       +{item.qtyToDrop} u.
                     </strong>
@@ -258,7 +313,7 @@ export default function CoolerPanel({
         </div>
       )}
 
-      {/* Search + Category filter bar */}
+      {/* Search + 7-Category filter bar */}
       <div className="mt-4 space-y-2.5">
         <div className="relative">
           <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -266,27 +321,33 @@ export default function CoolerPanel({
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={`Buscar en catálogo Dos Pinos (${store.inventory.length} productos)...`}
+            placeholder={`Buscar producto, presentación o marca (${store.inventory.length} referencias)...`}
             className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pr-3 pl-9 text-xs text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#16467A] focus:bg-white focus:ring-2 focus:ring-[#16467A]/10"
           />
         </div>
 
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+        {/* Main category pills */}
+        <div className="flex flex-wrap items-center gap-1.5">
           {categories.map((cat) => {
             const count =
               cat === 'Todos'
                 ? store.inventory.length
                 : cat === 'Stock bajo'
                   ? lowStockCount
-                  : store.inventory.filter((i) => i.category === cat).length
+                  : cat === 'En pedido'
+                    ? orderedCount
+                    : store.inventory.filter((i) => i.category === cat).length
 
             return (
               <button
                 key={cat}
                 type="button"
-                onClick={() => setActiveFilter(cat)}
-                className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-bold transition ${
-                  activeFilter === cat
+                onClick={() => {
+                  setActiveCategory(cat)
+                  setActiveSubcategory('Todas')
+                }}
+                className={`rounded-full px-3 py-1 text-[11px] font-bold transition ${
+                  activeCategory === cat
                     ? 'bg-[#16467A] text-white shadow-2xs'
                     : 'border border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 hover:bg-white hover:text-slate-900'
                 }`}
@@ -296,6 +357,31 @@ export default function CoolerPanel({
             )
           })}
         </div>
+
+        {/* Subcategory pills when a category is selected */}
+        {subcategories.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 rounded-xl bg-slate-50/90 p-2">
+            {subcategories.map((sub) => (
+              <button
+                key={sub}
+                type="button"
+                onClick={() => setActiveSubcategory(sub)}
+                className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
+                  effectiveSubcategory === sub
+                    ? 'bg-emerald-600 text-white'
+                    : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:text-slate-900'
+                }`}
+              >
+                {sub}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <p className="text-[11px] font-medium text-slate-400">
+          Mostrando <strong className="text-slate-600">{filteredInventory.length}</strong> de{' '}
+          {store.inventory.length} productos del portafolio Dos Pinos
+        </p>
       </div>
 
       {/* Product rows */}
@@ -308,7 +394,8 @@ export default function CoolerPanel({
           <button
             type="button"
             onClick={() => {
-              setActiveFilter('Todos')
+              setActiveCategory('Todos')
+              setActiveSubcategory('Todas')
               setSearchQuery('')
             }}
             className="mt-2 text-xs font-semibold text-[#16467A] hover:underline"
@@ -317,7 +404,7 @@ export default function CoolerPanel({
           </button>
         </div>
       ) : (
-        <div className="mt-3.5 space-y-3">
+        <div className="mt-3 space-y-3">
           {filteredInventory.map((product) => (
             <ProductCard
               key={product.id}
@@ -331,7 +418,7 @@ export default function CoolerPanel({
         </div>
       )}
 
-      {/* Primary sticky bottom CTA button inside Cooler Card */}
+      {/* Sticky bottom CTA button */}
       <div className="sticky bottom-3 z-10 mt-5">
         {role === 'pulpero' ? (
           <button

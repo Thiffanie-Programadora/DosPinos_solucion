@@ -1,6 +1,6 @@
 import { DEFAULT_STORE_ID, MOCK_STORES } from '../data/mockStores'
 
-const STORAGE_KEY = 'dospinos_solucion_state_v3'
+const STORAGE_KEY = 'dospinos_solucion_state_v4'
 const LOCAL_NETWORK_FALLBACK = 'http://192.168.1.46:5173'
 
 function buildInitialDraft(inventory) {

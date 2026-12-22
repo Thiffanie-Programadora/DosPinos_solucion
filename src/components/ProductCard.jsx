@@ -15,9 +15,11 @@ export default function ProductCard({
   return (
     <article
       className={`rounded-2xl border bg-white p-3.5 shadow-[0_2px_10px_-4px_rgba(15,23,42,0.06)] transition sm:p-4 ${
-        status.isLow
-          ? 'border-slate-200/90 hover:border-amber-300/80'
-          : 'border-slate-200/80 hover:border-emerald-300/80'
+        orderQty > 0 && role === 'pulpero'
+          ? 'border-emerald-300 ring-1 ring-emerald-200/70'
+          : status.isLow
+            ? 'border-slate-200/90 hover:border-amber-300/80'
+            : 'border-slate-200/80 hover:border-emerald-300/80'
       }`}
     >
       <div className="flex items-center gap-3.5">
@@ -26,31 +28,43 @@ export default function ProductCard({
         {/* Middle product info */}
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-            <h3 className="truncate text-sm font-bold text-slate-900 sm:text-[15px]">
+            <h3 className="text-sm font-bold leading-snug text-slate-900 sm:text-[15px]">
               {product.name}
             </h3>
-            <span className="text-xs font-semibold text-slate-500 tabular-nums">
+            <span className="shrink-0 text-xs font-semibold text-slate-500 tabular-nums">
               {formatColones(product.unitPrice)}
             </span>
           </div>
 
-          <div className="mt-1 space-y-0.5 text-xs text-slate-500">
-            <p className="tabular-nums">
-              Última visita:{' '}
-              <span className="font-semibold text-slate-700">
-                {product.lastVisitStock} uds
+          {/* Exact presentation + subcategory */}
+          <p className="mt-1 inline-flex flex-wrap items-center gap-1.5 text-[11px]">
+            <span className="rounded-md bg-sky-50 px-2 py-0.5 font-semibold text-[#16467A] ring-1 ring-sky-200/70">
+              {product.presentation}
+            </span>
+            {product.subcategory && (
+              <span className="text-[10px] font-medium text-slate-400">
+                {product.subcategory}
               </span>
-            </p>
-            <p className="tabular-nums">
+            )}
+          </p>
+
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-slate-500">
+            <span className="tabular-nums">
+              Última visita:{' '}
+              <strong className="font-semibold text-slate-700">
+                {product.lastVisitStock} uds
+              </strong>
+            </span>
+            <span className="tabular-nums">
               Quedan:{' '}
               <strong className={`font-bold ${status.textClass}`}>
                 {product.stock} {unitLabel}
               </strong>
-            </p>
+            </span>
           </div>
 
           {status.isLow && (
-            <span className="mt-2 inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
+            <span className="mt-1.5 inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
               <AlertTriangle className="h-3 w-3 text-amber-600" />
               Stock bajo
             </span>

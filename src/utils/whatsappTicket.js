@@ -27,7 +27,9 @@ export function buildTicketPayload({
   const itemLines = items
     .map(
       (item) =>
-        `• ${item.qty} u. ${item.name} (${formatColones(item.qty * item.unitPrice)})`,
+        `• ${item.qty} u. ${item.name} [${item.presentation}] (${formatColones(
+          item.qty * item.unitPrice,
+        )})`,
     )
     .join('\n')
 

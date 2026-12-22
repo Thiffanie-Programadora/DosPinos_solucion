@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
-import { CheckCircle2, QrCode } from 'lucide-react'
+import { CheckCircle2, MessageCircle } from 'lucide-react'
 import AppHeader from './components/AppHeader'
 import InventoryList from './components/InventoryList'
 import OrderBar from './components/OrderBar'
+import OrderSidebar from './components/OrderSidebar'
 import RecentTickets from './components/RecentTickets'
 import RoleSwitcher from './components/RoleSwitcher'
 import SecurityTicketModal from './components/SecurityTicketModal'
 import StoreOverview from './components/StoreOverview'
-import { STUDIO_CONFIG } from './data/mockStores'
+import { MOCK_STORES, STUDIO_CONFIG } from './data/mockStores'
 import { getStockStatus } from './utils/formatters'
 import {
   getStoreIdFromUrl,
@@ -195,78 +196,117 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-dvh bg-[#e7f0ea] sm:px-4 sm:py-6">
-      {/* Desktop framing note */}
-      <div className="mx-auto mb-3 hidden max-w-[440px] items-center justify-between px-1 text-xs text-emerald-950/75 sm:flex">
-        <span className="inline-flex items-center gap-1.5 font-semibold">
-          <QrCode className="h-3.5 w-3.5 text-emerald-700" />
-          Vista móvil · Cámara Fría QR
-        </span>
-        <span>{STUDIO_CONFIG.disclaimer}</span>
-      </div>
+    <div className="flex min-h-dvh flex-col bg-slate-50 text-slate-900">
+      <AppHeader
+        activeStoreId={activeStoreId}
+        onSelectStore={handleSelectStore}
+        onResetDemo={handleResetDemo}
+      />
 
-      {/* Responsive mobile-first container (phone frame on desktop, full-width on mobile) */}
-      <div className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col bg-slate-50 sm:min-h-[820px] sm:overflow-hidden sm:rounded-[2rem] sm:border sm:border-emerald-900/15 sm:shadow-[0_24px_60px_-20px_rgba(6,78,59,0.28)]">
-        <AppHeader
-          activeStoreId={activeStoreId}
-          onSelectStore={handleSelectStore}
-          onResetDemo={handleResetDemo}
+      {/* Full-width responsive website main container */}
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-6 pb-28 sm:px-6 lg:px-8 lg:pb-12">
+        <StoreOverview
+          store={activeStore}
+          draftUnitsCount={totalUnits}
+          roleSwitcher={<RoleSwitcher role={role} onChangeRole={handleChangeRole} />}
         />
 
-        <main className="flex-1 pb-6">
-          <StoreOverview store={activeStore} draftUnitsCount={totalUnits} />
+        {/* Responsive 2-column workspace: Product Grid + Sticky Order Sidebar */}
+        <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+          <div className="lg:col-span-8">
+            <InventoryList
+              inventory={activeStore.inventory}
+              draftOrder={activeStore.draftOrder}
+              role={role}
+              filter={filter}
+              onChangeFilter={setFilter}
+              onChangeOrderQty={handleChangeOrderQty}
+              onChangeLiveStock={handleChangeLiveStock}
+              onSuggestMissing={handleSuggestMissing}
+              onRecordVisit={handleRecordVisit}
+            />
+          </div>
 
-          <RoleSwitcher
-            role={role}
-            onChangeRole={handleChangeRole}
-            onSuggestMissing={handleSuggestMissing}
-            onClearDraft={handleClearDraft}
-            hasDraft={totalUnits > 0}
-            onRecordVisit={handleRecordVisit}
-            lowStockCount={lowStockCount}
-          />
+          <aside className="space-y-5 lg:sticky lg:top-24 lg:col-span-4">
+            <OrderSidebar
+              store={activeStore}
+              role={role}
+              selectedItems={selectedItems}
+              totalUnits={totalUnits}
+              estimatedTotal={estimatedTotal}
+              lowStockCount={lowStockCount}
+              onSuggestMissing={handleSuggestMissing}
+              onClearDraft={handleClearDraft}
+              onOpenSubmitModal={() => setIsModalOpen(true)}
+              onRecordVisit={handleRecordVisit}
+              onSwitchToPulpero={() => handleChangeRole('pulpero')}
+              onChangeOrderQty={handleChangeOrderQty}
+            />
 
-          <InventoryList
-            inventory={activeStore.inventory}
-            draftOrder={activeStore.draftOrder}
-            role={role}
-            filter={filter}
-            onChangeFilter={setFilter}
-            onChangeOrderQty={handleChangeOrderQty}
-            onChangeLiveStock={handleChangeLiveStock}
-          />
+            <RecentTickets tickets={activeStore.recentTickets} />
+          </aside>
+        </div>
+      </main>
 
-          <RecentTickets tickets={activeStore.recentTickets} />
-
-          {/* Footer disclaimer */}
-          <footer className="mx-3.5 mt-4 rounded-2xl border border-slate-200/80 bg-white px-3.5 py-3 text-center text-[11px] leading-relaxed text-slate-500">
-            <p className="font-semibold text-slate-700">{STUDIO_CONFIG.disclaimer}</p>
-            <p className="mt-0.5">
-              Prototipo complementario para reposición rápida por QR; los pedidos quedan{' '}
-              <strong>Pendientes de validación</strong> y no reemplazan el portal oficial{' '}
-              {STUDIO_CONFIG.portalName}.
+      {/* Clean website footer */}
+      <footer className="border-t border-slate-200/80 bg-white pb-20 lg:pb-0">
+        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-6 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
+          <div className="max-w-xl">
+            <p className="text-xs font-bold text-slate-900">
+              {STUDIO_CONFIG.disclaimer}
             </p>
-          </footer>
-        </main>
+            <p className="mt-1 text-xs leading-relaxed text-slate-500">
+              Sitio web prototipo independiente diseñado por {STUDIO_CONFIG.studioName} como complemento ligero al portal {STUDIO_CONFIG.portalName}. Los tickets se envían con estado{' '}
+              <strong>Pendiente de validación</strong>.
+            </p>
+          </div>
 
-        <OrderBar
-          role={role}
-          selectedItemsCount={selectedItems.length}
-          totalUnits={totalUnits}
-          estimatedTotal={estimatedTotal}
-          onOpenSubmitModal={() => setIsModalOpen(true)}
-          onSwitchToPulpero={() => handleChangeRole('pulpero')}
-        />
-      </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {MOCK_STORES.map((store) => (
+              <button
+                key={store.id}
+                type="button"
+                onClick={() => handleSelectStore(store.id)}
+                className={`rounded-lg px-2.5 py-1 font-mono text-[11px] font-medium transition ${
+                  store.id === activeStoreId
+                    ? 'bg-slate-900 text-white'
+                    : 'border border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 hover:text-slate-900'
+                }`}
+              >
+                ?store={store.id}
+              </button>
+            ))}
+            <a
+              href={`https://wa.me/${STUDIO_CONFIG.whatsappNumber}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-800 transition hover:bg-teal-100"
+            >
+              <MessageCircle className="h-3.5 w-3.5" />
+              WhatsApp {STUDIO_CONFIG.whatsappDisplay}
+            </a>
+          </div>
+        </div>
+      </footer>
 
-      {/* Toast feedback */}
+      {/* Sticky mobile bottom action bar */}
+      <OrderBar
+        role={role}
+        selectedItemsCount={selectedItems.length}
+        totalUnits={totalUnits}
+        estimatedTotal={estimatedTotal}
+        onOpenSubmitModal={() => setIsModalOpen(true)}
+        onSwitchToPulpero={() => handleChangeRole('pulpero')}
+      />
+
+      {/* Toast notification */}
       {toast && (
         <div
           role="status"
           aria-live="polite"
-          className="fixed top-4 left-1/2 z-50 flex w-[calc(100%-2rem)] max-w-[400px] -translate-x-1/2 items-center gap-2 rounded-xl bg-emerald-950 px-3.5 py-2.5 text-xs font-medium text-white shadow-lg"
+          className="fixed top-20 right-4 z-50 flex max-w-sm items-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-xs font-medium text-white shadow-xl"
         >
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-teal-400" />
           <span>{toast}</span>
         </div>
       )}

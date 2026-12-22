@@ -1,7 +1,16 @@
-import { AlertTriangle, Clock, MapPin, ShieldCheck, Snowflake, UserCheck } from 'lucide-react'
+import {
+  AlertTriangle,
+  Boxes,
+  Clock,
+  MapPin,
+  QrCode,
+  ShoppingBag,
+  UserCheck,
+} from 'lucide-react'
+import { STUDIO_CONFIG } from '../data/mockStores'
 import { formatVisitDate, getStockStatus } from '../utils/formatters'
 
-export default function StoreOverview({ store, draftUnitsCount }) {
+export default function StoreOverview({ store, draftUnitsCount, roleSwitcher }) {
   const lowStockCount = store.inventory.filter(
     (item) => getStockStatus(item.stock, item.minStock).isLow,
   ).length
@@ -9,77 +18,95 @@ export default function StoreOverview({ store, draftUnitsCount }) {
   const totalUnitsInCooler = store.inventory.reduce((sum, item) => sum + item.stock, 0)
 
   return (
-    <section className="mx-3.5 mt-3 overflow-hidden rounded-2xl border border-emerald-200/80 bg-gradient-to-br from-emerald-800 via-emerald-700 to-emerald-800 p-4 text-white shadow-sm">
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-50 backdrop-blur-xs">
-            <Snowflake className="h-3.5 w-3.5 text-emerald-200" />
-            <span>{store.coolerLabel}</span>
-            <span className="text-emerald-300">·</span>
-            <span>QR activo</span>
+    <section className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-xs sm:p-6">
+      <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+        {/* Left: Store & Cooler identity */}
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-800 ring-1 ring-teal-200/80">
+              <QrCode className="h-3.5 w-3.5 text-teal-600" />
+              {store.coolerLabel}
+            </span>
+            <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-1 font-mono text-[11px] font-medium text-slate-600">
+              ?store={store.id}
+            </span>
+            <span className="inline-flex items-center rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600">
+              {STUDIO_CONFIG.portalName}: <strong className="ml-1 font-mono text-slate-800">{store.abastecidosAccount}</strong>
+            </span>
           </div>
-          <h2 className="mt-2 truncate text-lg font-bold tracking-tight text-white">
+
+          <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
             {store.name}
-          </h2>
-          <p className="mt-0.5 flex items-center gap-1 text-xs text-emerald-100/90">
-            <MapPin className="h-3.5 w-3.5 shrink-0 text-emerald-200" />
-            <span className="truncate">{store.location}</span>
-          </p>
-        </div>
+          </h1>
 
-        <span className="shrink-0 rounded-lg border border-white/20 bg-white/10 px-2 py-1 text-right text-[10px] font-medium leading-tight text-emerald-50">
-          <span className="block text-emerald-200">Abastecidos</span>
-          <span className="font-mono font-semibold">{store.abastecidosAccount}</span>
-        </span>
-      </div>
-
-      {/* Last visit metadata */}
-      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-emerald-950/35 px-3 py-2 text-[11px] text-emerald-100">
-        <span className="inline-flex items-center gap-1">
-          <Clock className="h-3.5 w-3.5 text-emerald-300" />
-          Última visita: <strong className="font-semibold text-white">{formatVisitDate(store.lastVisit)}</strong>
-        </span>
-        <span className="inline-flex items-center gap-1">
-          <UserCheck className="h-3.5 w-3.5 text-emerald-300" />
-          Agente: <strong className="font-semibold text-white">{store.agentName}</strong>
-        </span>
-      </div>
-
-      {/* KPI Strip */}
-      <div className="mt-3 grid grid-cols-3 gap-2">
-        <div
-          className={`rounded-xl px-2.5 py-2 ${
-            lowStockCount > 0
-              ? 'bg-amber-400/20 ring-1 ring-amber-300/40'
-              : 'bg-white/10 ring-1 ring-white/15'
-          }`}
-        >
-          <div className="flex items-center gap-1 text-[10px] font-medium text-emerald-100">
-            <AlertTriangle
-              className={`h-3 w-3 ${lowStockCount > 0 ? 'text-amber-300' : 'text-emerald-200'}`}
-            />
-            <span>Stock bajo</span>
+          <div className="mt-2.5 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-slate-600">
+            <span className="inline-flex items-center gap-1.5">
+              <MapPin className="h-3.5 w-3.5 text-slate-400" />
+              {store.location}
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Clock className="h-3.5 w-3.5 text-slate-400" />
+              Última visita:{' '}
+              <strong className="font-semibold text-slate-800">
+                {formatVisitDate(store.lastVisit)}
+              </strong>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <UserCheck className="h-3.5 w-3.5 text-slate-400" />
+              Agente: <strong className="font-semibold text-slate-800">{store.agentName}</strong>
+              <span className="text-slate-400">({store.routeCode})</span>
+            </span>
           </div>
-          <p className="mt-0.5 text-base font-bold tabular-nums text-white">
-            {lowStockCount} <span className="text-[11px] font-normal text-emerald-100">SKUs</span>
-          </p>
         </div>
 
-        <div className="rounded-xl bg-white/10 px-2.5 py-2 ring-1 ring-white/15">
-          <div className="text-[10px] font-medium text-emerald-100">En cámara</div>
-          <p className="mt-0.5 text-base font-bold tabular-nums text-white">
-            {totalUnitsInCooler} <span className="text-[11px] font-normal text-emerald-100">u.</span>
-          </p>
-        </div>
+        {/* Right: Single-line role toggle + KPIs */}
+        <div className="flex flex-col gap-3 lg:w-[420px] lg:shrink-0">
+          {roleSwitcher}
 
-        <div className="rounded-xl bg-white/10 px-2.5 py-2 ring-1 ring-white/15">
-          <div className="flex items-center gap-1 text-[10px] font-medium text-emerald-100">
-            <ShieldCheck className="h-3 w-3 text-emerald-200" />
-            <span>Por pedir</span>
+          <div className="grid grid-cols-3 gap-2.5">
+            <div
+              className={`rounded-2xl border p-3 ${
+                lowStockCount > 0
+                  ? 'border-amber-200/90 bg-amber-50/70'
+                  : 'border-slate-200/80 bg-slate-50/70'
+              }`}
+            >
+              <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-600">
+                <AlertTriangle
+                  className={`h-3.5 w-3.5 ${
+                    lowStockCount > 0 ? 'text-amber-600' : 'text-teal-600'
+                  }`}
+                />
+                <span>Stock bajo</span>
+              </div>
+              <p className="mt-1 text-lg font-extrabold tabular-nums text-slate-900">
+                {lowStockCount}{' '}
+                <span className="text-xs font-medium text-slate-500">SKUs</span>
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3">
+              <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-600">
+                <Boxes className="h-3.5 w-3.5 text-slate-500" />
+                <span>En cámara</span>
+              </div>
+              <p className="mt-1 text-lg font-extrabold tabular-nums text-slate-900">
+                {totalUnitsInCooler}{' '}
+                <span className="text-xs font-medium text-slate-500">u.</span>
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3">
+              <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-600">
+                <ShoppingBag className="h-3.5 w-3.5 text-teal-600" />
+                <span>En pedido</span>
+              </div>
+              <p className="mt-1 text-lg font-extrabold tabular-nums text-slate-900">
+                {draftUnitsCount}{' '}
+                <span className="text-xs font-medium text-slate-500">u.</span>
+              </p>
+            </div>
           </div>
-          <p className="mt-0.5 text-base font-bold tabular-nums text-white">
-            {draftUnitsCount} <span className="text-[11px] font-normal text-emerald-100">u.</span>
-          </p>
         </div>
       </div>
     </section>

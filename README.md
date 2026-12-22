@@ -53,12 +53,13 @@ Si el dato no coincide, se muestra un mensaje claro de error y no se genera el t
 ```text
 src/
 ├── components/
-│   ├── AppHeader.jsx            # Marca, etiqueta no oficial, selector ?store= y botón Reiniciar
-│   ├── StoreOverview.jsx        # Tarjeta de cámara fría, última visita y KPIs de stock
+│   ├── AppHeader.jsx            # Barra superior web de Thifanie Digital Studio, selector ?store= y botón Reiniciar
+│   ├── StoreOverview.jsx        # Cabecera de tienda/cámara fría, última visita, KPIs y selector de rol
 │   ├── RoleSwitcher.jsx         # Selector doble rol en una línea (Pulpero / Agente)
-│   ├── InventoryList.jsx        # Filtros (Todos / Stock bajo / En pedido) y lista de productos
+│   ├── InventoryList.jsx        # Buscador, filtros por estado/categoría y cuadrícula de productos
 │   ├── ProductCard.jsx          # Tarjeta de SKU con barra de nivel y controles + / -
-│   ├── OrderBar.jsx             # Barra inferior fija con total estimado y botón Enviar ticket
+│   ├── OrderSidebar.jsx         # Panel lateral de pedido / visita en escritorio
+│   ├── OrderBar.jsx             # Barra inferior fija en móvil con total estimado y botón Enviar ticket
 │   ├── SecurityTicketModal.jsx  # Candado PIN/teléfono + vista previa, copia y enlace WhatsApp
 │   └── RecentTickets.jsx        # Historial reciente de tickets guardados en localStorage
 ├── data/
@@ -67,7 +68,7 @@ src/
 │   ├── formatters.js            # Formato en colones (₡), fechas, teléfonos y estados de stock
 │   ├── storage.js               # Lectura/escritura/reinicio de localStorage y sync con ?store=
 │   └── whatsappTicket.js        # Generador de ID de orden, mensaje estructurado y URL wa.me
-├── App.jsx                      # Contenedor mobile-first (marco móvil en escritorio) y estado global
+├── App.jsx                      # Sitio web completo responsive (cuadrícula + panel lateral) y estado global
 ├── index.css                    # Entrada Tailwind CSS v4 y utilidades base
 └── main.jsx                     # Punto de montaje React
 ```

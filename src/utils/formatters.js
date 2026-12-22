@@ -35,8 +35,8 @@ export function getStockStatus(stock, minStock) {
       key: 'critical',
       label: 'Crítico',
       isLow: true,
-      badgeClass: 'bg-red-50 text-red-700 border-red-200',
-      barClass: 'bg-red-500',
+      badgeClass: 'bg-rose-50 text-rose-700 border-rose-200/80',
+      barClass: 'bg-rose-500',
     }
   }
 
@@ -45,7 +45,7 @@ export function getStockStatus(stock, minStock) {
       key: 'low',
       label: 'Stock bajo',
       isLow: true,
-      badgeClass: 'bg-amber-50 text-amber-800 border-amber-200',
+      badgeClass: 'bg-amber-50 text-amber-800 border-amber-200/80',
       barClass: 'bg-amber-500',
     }
   }
@@ -54,7 +54,7 @@ export function getStockStatus(stock, minStock) {
     key: 'ok',
     label: 'Óptimo',
     isLow: false,
-    badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    barClass: 'bg-emerald-600',
+    badgeClass: 'bg-teal-50 text-teal-700 border-teal-200/80',
+    barClass: 'bg-teal-600',
   }
 }

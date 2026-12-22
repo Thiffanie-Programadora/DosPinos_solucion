@@ -3,7 +3,6 @@ import { CheckCircle2, MessageCircle } from 'lucide-react'
 import AppHeader from './components/AppHeader'
 import CoolerPanel from './components/CoolerPanel'
 import QrModal from './components/QrModal'
-import QrStickerCard from './components/QrStickerCard'
 import RecentTickets from './components/RecentTickets'
 import SecurityTicketModal from './components/SecurityTicketModal'
 import SecurityValidationCard from './components/SecurityValidationCard'
@@ -276,14 +275,8 @@ export default function App() {
             />
           </div>
 
-          {/* Right: Scannable QR Card + Security Validation + WhatsApp Ticket */}
+          {/* Right: Security Validation + WhatsApp Ticket */}
           <aside className="space-y-5 lg:sticky lg:top-6 lg:col-span-5">
-            <QrStickerCard
-              store={activeStore}
-              qrBaseUrl={qrBaseUrl}
-              onOpenModal={(initialRole) => setQrModalRole(initialRole)}
-            />
-
             <SecurityValidationCard
               key={activeStoreId}
               store={activeStore}

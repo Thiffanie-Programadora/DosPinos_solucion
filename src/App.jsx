@@ -10,15 +10,15 @@ import { MOCK_STORES, STUDIO_CONFIG } from './data/mockStores'
 import { getStockStatus } from './utils/formatters'
 import {
   getStoreIdFromUrl,
-  loadDemoState,
-  resetDemoState,
-  saveDemoState,
+  loadStoreState,
+  resetStoreState,
+  saveStoreState,
   syncStoreIdToUrl,
 } from './utils/storage'
 import { buildTicketPayload } from './utils/whatsappTicket'
 
 export default function App() {
-  const [storesMap, setStoresMap] = useState(() => loadDemoState())
+  const [storesMap, setStoresMap] = useState(() => loadStoreState())
   const [activeStoreId, setActiveStoreId] = useState(() => getStoreIdFromUrl())
   const [role, setRole] = useState('pulpero')
   const [isModalOpen, setIsModalOpen] = useState(false)
@@ -29,7 +29,7 @@ export default function App() {
   const activeStore = storesMap[activeStoreId] || Object.values(storesMap)[0]
 
   useEffect(() => {
-    saveDemoState(storesMap)
+    saveStoreState(storesMap)
   }, [storesMap])
 
   useEffect(() => {
@@ -155,15 +155,15 @@ export default function App() {
         })),
       },
     }))
-    showToast('Visita del agente registrada y guardada en localStorage.')
+    showToast('Visita del agente registrada correctamente.')
   }
 
-  function handleResetDemo() {
-    const fresh = resetDemoState()
+  function handleResetInventory() {
+    const fresh = resetStoreState()
     setStoresMap(fresh)
     setVerifiedTicket(null)
     setIsModalOpen(false)
-    showToast('Demo reiniciada a valores iniciales.')
+    showToast('Inventario restablecido a los valores iniciales.')
   }
 
   function handleTicketCreated(ticket) {
@@ -212,10 +212,10 @@ export default function App() {
         activeStore={activeStore}
         activeStoreId={activeStoreId}
         onSelectStore={handleSelectStore}
-        onResetDemo={handleResetDemo}
+        onResetInventory={handleResetInventory}
       />
 
-      {/* Main responsive 2-column web layout matching the reference composition */}
+      {/* Main responsive 2-column business workspace */}
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-7 sm:px-6 lg:px-8 lg:py-10">
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-8">
           {/* Left: Interactive Cooler Inventory Panel */}
@@ -233,7 +233,7 @@ export default function App() {
             />
           </div>
 
-          {/* Right: Live Security Validation Card + WhatsApp Ticket Card */}
+          {/* Right: Security Validation Card + WhatsApp Ticket Card */}
           <aside className="space-y-5 lg:sticky lg:top-6 lg:col-span-5">
             <SecurityValidationCard
               key={activeStoreId}
@@ -257,7 +257,7 @@ export default function App() {
         </div>
       </main>
 
-      {/* Clean Studio Footer matching reference */}
+      {/* Studio Footer */}
       <footer className="border-t border-slate-200/80 bg-white">
         <div className="mx-auto max-w-6xl px-4 py-7 text-center sm:px-6 lg:px-8">
           <a
@@ -282,13 +282,13 @@ export default function App() {
                 key={store.id}
                 type="button"
                 onClick={() => handleSelectStore(store.id)}
-                className={`rounded-lg px-2.5 py-1 font-mono text-[11px] font-medium transition ${
+                className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
                   store.id === activeStoreId
                     ? 'bg-[#16467A] text-white'
                     : 'border border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300'
                 }`}
               >
-                ?store={store.id}
+                {store.name}
               </button>
             ))}
           </div>

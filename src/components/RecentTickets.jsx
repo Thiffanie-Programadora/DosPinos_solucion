@@ -21,7 +21,7 @@ export default function RecentTickets({ tickets }) {
     <section className="rounded-[1.5rem] border border-slate-200/90 bg-white p-5 shadow-xs">
       <div className="flex items-center gap-2 text-xs font-bold text-slate-900">
         <ReceiptText className="h-4 w-4 text-[#16467A]" />
-        <h3>Historial reciente (localStorage)</h3>
+        <h3>Pedidos recientes</h3>
       </div>
 
       <div className="mt-3 space-y-2.5">

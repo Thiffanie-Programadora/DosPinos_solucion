@@ -1,6 +1,6 @@
 import { DEFAULT_STORE_ID, MOCK_STORES } from '../data/mockStores'
 
-const STORAGE_KEY = 'dospinos_solucion_demo_v2'
+const STORAGE_KEY = 'dospinos_solucion_state_v2'
 
 function buildInitialDraft(inventory) {
   const draft = {}
@@ -32,7 +32,7 @@ function cloneInitialState() {
   return storesMap
 }
 
-export function loadDemoState() {
+export function loadStoreState() {
   const fallback = cloneInitialState()
 
   try {
@@ -71,7 +71,7 @@ export function loadDemoState() {
   }
 }
 
-export function saveDemoState(state) {
+export function saveStoreState(state) {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
   } catch {
@@ -79,7 +79,7 @@ export function saveDemoState(state) {
   }
 }
 
-export function resetDemoState() {
+export function resetStoreState() {
   try {
     window.localStorage.removeItem(STORAGE_KEY)
   } catch {

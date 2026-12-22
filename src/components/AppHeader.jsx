@@ -1,22 +1,25 @@
 import { RotateCcw, Store } from 'lucide-react'
 import { MOCK_STORES, STUDIO_CONFIG } from '../data/mockStores'
+import DosPinosLogo from './DosPinosLogo'
 
 export default function AppHeader({
   activeStore,
   activeStoreId,
   onSelectStore,
-  onResetDemo,
+  onResetInventory,
 }) {
   return (
     <header className="relative overflow-hidden border-b border-slate-200/70 bg-gradient-to-b from-white via-white to-slate-50/70">
-      {/* Subtle top utility bar for demo store switching & reset */}
-      <div className="border-b border-slate-100 bg-white/85 backdrop-blur">
+      {/* Top operational utility bar */}
+      <div className="border-b border-slate-100 bg-white/90 backdrop-blur">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-2 sm:px-6 lg:px-8">
           <div className="flex items-center gap-2 text-xs text-slate-500">
-            <span className="h-2 w-2 rounded-full bg-emerald-500" />
-            <span className="font-medium text-slate-700">Demo interactiva QR</span>
+            <DosPinosLogo className="h-6 w-6 shrink-0" />
+            <span className="font-semibold text-slate-800">
+              Sistema de Cámara Fría QR
+            </span>
             <span className="hidden font-mono text-[11px] text-slate-400 sm:inline">
-              · ?store={activeStoreId}
+              · #{activeStore.coolerId}
             </span>
           </div>
 
@@ -24,7 +27,7 @@ export default function AppHeader({
             <div className="relative flex items-center">
               <Store className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-slate-400" />
               <label htmlFor="store-selector" className="sr-only">
-                Cambiar tienda de prueba
+                Cambiar punto de venta
               </label>
               <select
                 id="store-selector"
@@ -45,30 +48,33 @@ export default function AppHeader({
 
             <button
               type="button"
-              onClick={onResetDemo}
-              title="Reiniciar inventario y tickets de prueba"
+              onClick={onResetInventory}
+              title="Restablecer inventario inicial del punto de venta"
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 active:scale-[0.98]"
             >
               <RotateCcw className="h-3.5 w-3.5 text-slate-500" />
-              <span>Reiniciar demo</span>
+              <span>Restablecer</span>
             </button>
           </div>
         </div>
       </div>
 
-      {/* Centered commercial hero matching the visual identity */}
+      {/* Centered business hero */}
       <div className="mx-auto max-w-5xl px-4 pt-7 pb-6 text-center sm:px-6 sm:pt-9 sm:pb-8">
         <span className="inline-flex items-center rounded-full bg-gradient-to-r from-[#16655B] to-[#13914B] px-4 py-1 text-xs font-bold tracking-wider text-white shadow-sm">
           {STUDIO_CONFIG.conceptBadge}
         </span>
 
-        <h1 className="mt-3.5 text-3xl font-extrabold tracking-tight sm:text-5xl">
-          <span className="text-[#16467A]">{STUDIO_CONFIG.brandPrefix}</span>
-          <span className="mx-2 text-slate-900">·</span>
-          <span className="text-slate-900">{activeStore.shortTitle}</span>
-        </h1>
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-3 sm:gap-4">
+          <DosPinosLogo className="h-12 w-12 shrink-0 drop-shadow-xs sm:h-14 sm:w-14" />
+          <h1 className="text-3xl font-extrabold tracking-tight sm:text-5xl">
+            <span className="text-[#16467A]">{STUDIO_CONFIG.brandPrefix}</span>
+            <span className="mx-2 text-slate-900">·</span>
+            <span className="text-slate-900">{activeStore.shortTitle}</span>
+          </h1>
+        </div>
 
-        <p className="mt-2 text-base font-medium text-slate-600 sm:text-xl">
+        <p className="mt-2.5 text-base font-medium text-slate-600 sm:text-xl">
           {STUDIO_CONFIG.subtitle}
         </p>
 

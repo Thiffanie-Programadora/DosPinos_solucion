@@ -9,8 +9,8 @@ import {
   MessageCircle,
   Phone,
   ShieldCheck,
-  Sparkles,
   X,
+  Zap,
 } from 'lucide-react'
 import { STUDIO_CONFIG } from '../data/mockStores'
 import { formatColones, normalizePhone } from '../utils/formatters'
@@ -68,7 +68,7 @@ export default function SecurityTicketModal({
     }
   }
 
-  function handleQuickDemoFill() {
+  function handleQuickFill() {
     setError('')
     if (method === 'pin') {
       setDigits(store.security.pin.split(''))
@@ -88,9 +88,7 @@ export default function SecurityTicketModal({
         return
       }
       if (joinedPin !== store.security.pin) {
-        setError(
-          `PIN incorrecto para ${store.name}. Verifica el código o usa la prueba rápida.`,
-        )
+        setError(`PIN incorrecto para ${store.name}. Verifica tu código de 4 dígitos.`)
         return
       }
 
@@ -107,13 +105,13 @@ export default function SecurityTicketModal({
 
     const normalized = normalizePhone(phoneInput)
     if (normalized.length < 8) {
-      setError('Ingresa un teléfono de 8 dígitos (ej. 6207-4288).')
+      setError('Ingresa un teléfono válido de 8 dígitos (ej. 6207-4288).')
       return
     }
 
     if (!store.security.authorizedPhones.includes(normalized)) {
       setError(
-        `El teléfono ingresado no está autorizado para ${store.name}. Verifica o usa prueba rápida.`,
+        `El teléfono ingresado no está autorizado para ${store.name}. Verifica el número registrado.`,
       )
       return
     }
@@ -281,22 +279,21 @@ export default function SecurityTicketModal({
               </div>
             )}
 
-            <div className="mt-4 flex items-center justify-between gap-2 rounded-xl border border-dashed border-sky-200 bg-sky-50/50 px-3 py-2.5">
-              <span className="text-[11px] text-slate-700">
-                Modo demo:{' '}
-                <strong className="font-mono text-slate-900">
-                  {method === 'pin'
-                    ? `PIN ${store.security.pin}`
-                    : store.security.authorizedPhonesDisplay[0]}
+            <div className="mt-4 flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
+              <span className="inline-flex items-center gap-1 text-[11px] text-slate-700">
+                <Check className="h-3.5 w-3.5 text-emerald-600" />
+                Tel. autorizado:{' '}
+                <strong className="font-semibold text-slate-900 tabular-nums">
+                  {store.security.authorizedPhonesDisplay[0]}
                 </strong>
               </span>
               <button
                 type="button"
-                onClick={handleQuickDemoFill}
-                className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-[11px] font-bold text-[#16467A] shadow-2xs ring-1 ring-sky-200 transition hover:bg-sky-50"
+                onClick={handleQuickFill}
+                className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-[11px] font-bold text-[#16467A] shadow-2xs ring-1 ring-slate-200 transition hover:bg-sky-50"
               >
-                <Sparkles className="h-3 w-3" />
-                Prueba rápida
+                <Zap className="h-3 w-3" />
+                Autocompletar
               </button>
             </div>
 

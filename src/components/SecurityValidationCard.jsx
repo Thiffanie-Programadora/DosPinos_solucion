@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { AlertCircle, Check, KeyRound, Phone, Sparkles } from 'lucide-react'
+import { AlertCircle, Check, KeyRound, Phone, Zap } from 'lucide-react'
 import { normalizePhone } from '../utils/formatters'
 
 export default function SecurityValidationCard({
@@ -44,7 +44,7 @@ export default function SecurityValidationCard({
     }
   }
 
-  function handleQuickDemoFill() {
+  function handleQuickFill() {
     setError('')
     if (method === 'pin') {
       setDigits(store.security.pin.split(''))
@@ -65,13 +65,11 @@ export default function SecurityValidationCard({
     if (method === 'pin') {
       const joinedPin = digits.join('')
       if (joinedPin.length !== 4) {
-        setError('Ingresa los 4 dígitos del PIN de la pulpería.')
+        setError('Ingresa los 4 dígitos del PIN asignado a esta pulpería.')
         return
       }
       if (joinedPin !== store.security.pin) {
-        setError(
-          `PIN incorrecto para ${store.name}. Verifica el código o usa "Prueba rápida".`,
-        )
+        setError(`PIN incorrecto para ${store.name}. Verifica tu código de 4 dígitos.`)
         return
       }
 
@@ -87,7 +85,7 @@ export default function SecurityValidationCard({
 
     if (!store.security.authorizedPhones.includes(normalized)) {
       setError(
-        `El teléfono no está autorizado para ${store.name}. Usa uno registrado o "Prueba rápida".`,
+        `El teléfono ingresado no está autorizado para ${store.name}. Verifica el número registrado.`,
       )
       return
     }
@@ -189,22 +187,22 @@ export default function SecurityValidationCard({
           </div>
         )}
 
-        {/* Authorized phone hint + Demo quick-fill */}
+        {/* Authorized phone info + quick fill */}
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2 text-[11px] text-slate-600">
           <span className="inline-flex items-center gap-1 font-medium">
             <Check className="h-3.5 w-3.5 text-emerald-600" />
-            Tel. autorizado:{' '}
+            Teléfono autorizado:{' '}
             <strong className="font-semibold text-slate-800 tabular-nums">
               {store.security.authorizedPhonesDisplay[0]}
             </strong>
           </span>
           <button
             type="button"
-            onClick={handleQuickDemoFill}
+            onClick={handleQuickFill}
             className="inline-flex items-center gap-1 rounded-md bg-white px-2 py-1 text-[11px] font-bold text-[#16467A] ring-1 ring-slate-200 transition hover:bg-sky-50"
           >
-            <Sparkles className="h-3 w-3" />
-            Prueba rápida ({method === 'pin' ? store.security.pin : 'tel'})
+            <Zap className="h-3 w-3" />
+            Autocompletar
           </button>
         </div>
 

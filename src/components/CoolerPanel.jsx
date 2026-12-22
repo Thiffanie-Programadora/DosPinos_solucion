@@ -1,5 +1,6 @@
-import { AlertTriangle, CheckCircle2, ClipboardCheck, Sparkles, Trees } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, ClipboardCheck, Sparkles } from 'lucide-react'
 import { formatRelativeVisit, getStockStatus } from '../utils/formatters'
+import DosPinosLogo from './DosPinosLogo'
 import ProductCard from './ProductCard'
 
 export default function CoolerPanel({
@@ -19,10 +20,10 @@ export default function CoolerPanel({
 
   return (
     <section className="overflow-hidden rounded-[1.75rem] border border-slate-200/90 bg-white p-5 shadow-[0_18px_50px_-20px_rgba(15,23,42,0.16)] sm:p-6">
-      {/* Cooler emblem + title */}
+      {/* Dos Pinos emblem + cooler title */}
       <div className="flex items-center gap-3.5">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#0F9D58] to-[#0B7A43] text-white shadow-sm ring-4 ring-emerald-50">
-          <Trees className="h-6 w-6" />
+        <div className="shrink-0 rounded-full ring-4 ring-emerald-50">
+          <DosPinosLogo className="h-12 w-12" />
         </div>
         <div className="min-w-0 flex-1">
           <h2 className="text-base font-extrabold uppercase leading-tight tracking-tight text-slate-900 sm:text-lg">
@@ -38,7 +39,7 @@ export default function CoolerPanel({
         </div>
       </div>
 
-      {/* Single-line dual role segmented toggle (blue-to-green gradient active state) */}
+      {/* Single-line dual role segmented toggle */}
       <div
         role="tablist"
         aria-label="Seleccionar rol"
@@ -110,7 +111,7 @@ export default function CoolerPanel({
       ) : (
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-200/80 bg-sky-50/80 px-3.5 py-2.5 text-xs text-slate-700">
           <span className="font-medium">
-            Modo Agente: ajusta el stock real (guardado en <strong>localStorage</strong>).
+            Modo Agente: actualiza el stock físico en cámara (guardado automático).
           </span>
           <button
             type="button"
@@ -137,7 +138,7 @@ export default function CoolerPanel({
         ))}
       </div>
 
-      {/* Primary bottom CTA button inside Cooler Card */}
+      {/* Primary bottom CTA button */}
       <div className="mt-5">
         {role === 'pulpero' ? (
           <button

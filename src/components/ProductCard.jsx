@@ -21,7 +21,7 @@ export default function ProductCard({
       }`}
     >
       <div className="flex items-center gap-3.5">
-        <ProductThumb type={product.illustration} />
+        <ProductThumb src={product.image} alt={product.name} />
 
         {/* Middle product info */}
         <div className="min-w-0 flex-1">

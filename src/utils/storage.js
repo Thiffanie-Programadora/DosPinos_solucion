@@ -50,11 +50,26 @@ export function loadStoreState() {
         continue
       }
 
+      const fallbackById = Object.fromEntries(
+        fallback[store.id].inventory.map((item) => [item.id, item]),
+      )
+
+      const mergedInventory = saved.inventory.map((savedItem) => {
+        const base = fallbackById[savedItem.id]
+        return base
+          ? {
+              ...base,
+              ...savedItem,
+              image: base.image,
+            }
+          : savedItem
+      })
+
       merged[store.id] = {
         ...fallback[store.id],
         lastVisit: saved.lastVisit || fallback[store.id].lastVisit,
         agentName: saved.agentName || fallback[store.id].agentName,
-        inventory: saved.inventory,
+        inventory: mergedInventory,
         draftOrder:
           saved.draftOrder && typeof saved.draftOrder === 'object'
             ? saved.draftOrder

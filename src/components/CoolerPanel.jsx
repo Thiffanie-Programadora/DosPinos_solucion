@@ -1,9 +1,12 @@
+import { useMemo, useState } from 'react'
 import {
   AlertTriangle,
   CheckCircle2,
   ClipboardCheck,
   PackageCheck,
+  PackageSearch,
   QrCode,
+  Search,
   Sparkles,
 } from 'lucide-react'
 import { formatRelativeVisit, getStockStatus } from '../utils/formatters'
@@ -24,9 +27,36 @@ export default function CoolerPanel({
   onRequestSendTicket,
   onOpenQrModal,
 }) {
+  const [searchQuery, setSearchQuery] = useState('')
+  const [activeFilter, setActiveFilter] = useState('Todos')
+
   const lowStockCount = store.inventory.filter(
     (item) => getStockStatus(item.stock, item.minStock).isLow,
   ).length
+
+  const categories = useMemo(() => {
+    const unique = Array.from(new Set(store.inventory.map((item) => item.category)))
+    return ['Todos', 'Stock bajo', ...unique]
+  }, [store.inventory])
+
+  const filteredInventory = useMemo(() => {
+    return store.inventory.filter((item) => {
+      if (activeFilter === 'Stock bajo') {
+        if (!getStockStatus(item.stock, item.minStock).isLow) return false
+      } else if (activeFilter !== 'Todos') {
+        if (item.category !== activeFilter) return false
+      }
+
+      if (searchQuery.trim()) {
+        const q = searchQuery.trim().toLowerCase()
+        const matchName = item.name.toLowerCase().includes(q)
+        const matchCat = item.category.toLowerCase().includes(q)
+        const matchSku = item.sku.toLowerCase().includes(q)
+        if (!matchName && !matchCat && !matchSku) return false
+      }
+      return true
+    })
+  }, [store.inventory, activeFilter, searchQuery])
 
   // Exact list of items the agent needs to drop off & refill when arriving
   const agentRefillPlan =
@@ -66,7 +96,7 @@ export default function CoolerPanel({
               <strong className="font-semibold text-slate-700">
                 {formatRelativeVisit(store.lastVisit)}
               </strong>{' '}
-              · Agente {store.agentName}
+              · Agente {store.agentName} · {store.inventory.length} productos
             </p>
           </div>
         </div>
@@ -228,28 +258,87 @@ export default function CoolerPanel({
         </div>
       )}
 
-      {/* Product rows */}
-      <div className="mt-4 space-y-3">
-        {store.inventory.map((product) => (
-          <ProductCard
-            key={product.id}
-            product={product}
-            role={role}
-            orderQty={store.draftOrder[product.id] || 0}
-            onChangeOrderQty={onChangeOrderQty}
-            onChangeLiveStock={onChangeLiveStock}
+      {/* Search + Category filter bar */}
+      <div className="mt-4 space-y-2.5">
+        <div className="relative">
+          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={`Buscar en catálogo Dos Pinos (${store.inventory.length} productos)...`}
+            className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pr-3 pl-9 text-xs text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#16467A] focus:bg-white focus:ring-2 focus:ring-[#16467A]/10"
           />
-        ))}
+        </div>
+
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+          {categories.map((cat) => {
+            const count =
+              cat === 'Todos'
+                ? store.inventory.length
+                : cat === 'Stock bajo'
+                  ? lowStockCount
+                  : store.inventory.filter((i) => i.category === cat).length
+
+            return (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setActiveFilter(cat)}
+                className={`shrink-0 rounded-full px-3 py-1 text-[11px] font-bold transition ${
+                  activeFilter === cat
+                    ? 'bg-[#16467A] text-white shadow-2xs'
+                    : 'border border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 hover:bg-white hover:text-slate-900'
+                }`}
+              >
+                {cat} ({count})
+              </button>
+            )
+          })}
+        </div>
       </div>
 
-      {/* Primary bottom CTA button */}
-      <div className="mt-5">
+      {/* Product rows */}
+      {filteredInventory.length === 0 ? (
+        <div className="mt-4 rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-10 text-center">
+          <PackageSearch className="mx-auto h-7 w-7 text-slate-400" />
+          <p className="mt-2 text-xs font-bold text-slate-700">
+            No encontramos productos con ese filtro
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setActiveFilter('Todos')
+              setSearchQuery('')
+            }}
+            className="mt-2 text-xs font-semibold text-[#16467A] hover:underline"
+          >
+            Ver los {store.inventory.length} productos
+          </button>
+        </div>
+      ) : (
+        <div className="mt-3.5 space-y-3">
+          {filteredInventory.map((product) => (
+            <ProductCard
+              key={product.id}
+              product={product}
+              role={role}
+              orderQty={store.draftOrder[product.id] || 0}
+              onChangeOrderQty={onChangeOrderQty}
+              onChangeLiveStock={onChangeLiveStock}
+            />
+          ))}
+        </div>
+      )}
+
+      {/* Primary sticky bottom CTA button inside Cooler Card */}
+      <div className="sticky bottom-3 z-10 mt-5">
         {role === 'pulpero' ? (
           <button
             type="button"
             disabled={totalUnits === 0}
             onClick={onRequestSendTicket}
-            className="w-full rounded-xl bg-gradient-to-r from-[#0F9D58] to-[#0B8A4B] px-5 py-3.5 text-sm font-bold text-white shadow-md shadow-emerald-600/20 transition hover:brightness-105 active:scale-[0.99] disabled:cursor-not-allowed disabled:from-slate-300 disabled:to-slate-300 disabled:text-slate-500 disabled:shadow-none"
+            className="w-full rounded-xl bg-gradient-to-r from-[#0F9D58] to-[#0B8A4B] px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-emerald-600/25 transition hover:brightness-105 active:scale-[0.99] disabled:cursor-not-allowed disabled:from-slate-300 disabled:to-slate-300 disabled:text-slate-500 disabled:shadow-none"
           >
             {totalUnits > 0
               ? `Enviar ticket (${totalUnits} ${
@@ -261,7 +350,7 @@ export default function CoolerPanel({
           <button
             type="button"
             onClick={() => onChangeRole('pulpero')}
-            className="w-full rounded-xl bg-[#16467A] px-5 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#113761]"
+            className="w-full rounded-xl bg-[#16467A] px-5 py-3.5 text-sm font-bold text-white shadow-lg transition hover:bg-[#113761]"
           >
             Listo · Volver a vista Pulpero
           </button>

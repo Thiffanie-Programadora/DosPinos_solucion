@@ -2,7 +2,7 @@ export const STUDIO_CONFIG = {
   appName: 'DosPinos_solucion',
   brandPrefix: 'DOS PINOS',
   conceptBadge: 'CONCEPTO NO OFICIAL',
-  subtitle: 'Control de Inventario QR + Candado PIN',
+  subtitle: 'Control de Inventario QR',
   disclaimer: 'Concepto no oficial · Thifanie Digital Studio',
   studioName: 'Thifanie Digital Studio',
   studioTagline: 'Sitios Web · Menús QR · Automatización WhatsApp',

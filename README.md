@@ -42,9 +42,9 @@ Si el dato no coincide, se muestra un mensaje claro de error y no se genera el t
 
 | Parámetro URL | Pulpería | Cámara Fría | PIN demo | Teléfono autorizado demo |
 | --- | --- | --- | --- | --- |
-| `?store=dona-odili` | Pulpería Doña Odili | `#DP-049` | `0491` | `8845-1209` / `6207-4288` |
-| `?store=mini-el-roble` | Minisúper El Roble | `#DP-118` | `1184` | `8712-3340` / `6207-4288` |
-| `?store=abastecedor-la-esquina` | Abastecedor La Esquina | `#DP-203` | `2037` | `8390-5511` / `6207-4288` |
+| `?store=dona-odili` | Pulpería Doña Odili | `#DP-049` | `4812` | `6207-4288` / `8845-1209` |
+| `?store=mini-el-roble` | Minisúper El Roble | `#DP-118` | `1184` | `6207-4288` / `8712-3340` |
+| `?store=abastecedor-la-esquina` | Abastecedor La Esquina | `#DP-203` | `2037` | `6207-4288` / `8390-5511` |
 
 ---
 
@@ -53,22 +53,21 @@ Si el dato no coincide, se muestra un mensaje claro de error y no se genera el t
 ```text
 src/
 ├── components/
-│   ├── AppHeader.jsx            # Barra superior web de Thifanie Digital Studio, selector ?store= y botón Reiniciar
-│   ├── StoreOverview.jsx        # Cabecera de tienda/cámara fría, última visita, KPIs y selector de rol
-│   ├── RoleSwitcher.jsx         # Selector doble rol en una línea (Pulpero / Agente)
-│   ├── InventoryList.jsx        # Buscador, filtros por estado/categoría y cuadrícula de productos
-│   ├── ProductCard.jsx          # Tarjeta de SKU con barra de nivel y controles + / -
-│   ├── OrderSidebar.jsx         # Panel lateral de pedido / visita en escritorio
-│   ├── OrderBar.jsx             # Barra inferior fija en móvil con total estimado y botón Enviar ticket
-│   ├── SecurityTicketModal.jsx  # Candado PIN/teléfono + vista previa, copia y enlace WhatsApp
-│   └── RecentTickets.jsx        # Historial reciente de tickets guardados en localStorage
+│   ├── AppHeader.jsx              # Cabecera comercial "Concepto no oficial", selector ?store= y Reiniciar demo
+│   ├── CoolerPanel.jsx            # Panel de cámara fría #DP-049, rol Pulpero/Agente, alerta stock bajo y CTA
+│   ├── ProductCard.jsx            # Fila de producto con stock última visita, existencias y controles - / +
+│   ├── ProductThumb.jsx           # Ilustraciones vectoriales de empaques lácteos
+│   ├── SecurityValidationCard.jsx # Tarjeta lateral de Validación de Seguridad con 4 casillas PIN / teléfono
+│   ├── WhatsAppTicketCard.jsx     # Vista en vivo del ticket estructurado, copiar y enlace wa.me
+│   ├── SecurityTicketModal.jsx    # Modal de seguridad al pulsar "Enviar ticket"
+│   └── RecentTickets.jsx          # Historial reciente de tickets guardados en localStorage
 ├── data/
-│   └── mockStores.js            # Configuración del estudio y catálogo mock de tiendas
+│   └── mockStores.js              # Configuración del estudio y tiendas de prueba
 ├── utils/
-│   ├── formatters.js            # Formato en colones (₡), fechas, teléfonos y estados de stock
-│   ├── storage.js               # Lectura/escritura/reinicio de localStorage y sync con ?store=
-│   └── whatsappTicket.js        # Generador de ID de orden, mensaje estructurado y URL wa.me
-├── App.jsx                      # Sitio web completo responsive (cuadrícula + panel lateral) y estado global
+│   ├── formatters.js              # Formato ₡, tiempos relativos, teléfonos y estados de stock
+│   ├── storage.js                 # Persistencia y reinicio en localStorage + sync con ?store=
+│   └── whatsappTicket.js          # Generador de orden, mensaje estructurado y URL wa.me
+├── App.jsx                        # Sitio web completo responsive (2 columnas) y pie Thifanie Digital Studio
 ├── index.css                    # Entrada Tailwind CSS v4 y utilidades base
 └── main.jsx                     # Punto de montaje React
 ```

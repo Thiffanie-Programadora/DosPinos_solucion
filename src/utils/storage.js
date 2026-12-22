@@ -1,6 +1,16 @@
 import { DEFAULT_STORE_ID, MOCK_STORES } from '../data/mockStores'
 
-const STORAGE_KEY = 'dospinos_solucion_demo_v1'
+const STORAGE_KEY = 'dospinos_solucion_demo_v2'
+
+function buildInitialDraft(inventory) {
+  const draft = {}
+  for (const item of inventory) {
+    if (item.initialOrderQty > 0) {
+      draft[item.id] = item.initialOrderQty
+    }
+  }
+  return draft
+}
 
 function cloneInitialState() {
   const storesMap = {}
@@ -14,7 +24,7 @@ function cloneInitialState() {
         authorizedPhones: [...store.security.authorizedPhones],
         authorizedPhonesDisplay: [...store.security.authorizedPhonesDisplay],
       },
-      draftOrder: {},
+      draftOrder: buildInitialDraft(store.inventory),
       recentTickets: [],
     }
   }
@@ -45,8 +55,13 @@ export function loadDemoState() {
         lastVisit: saved.lastVisit || fallback[store.id].lastVisit,
         agentName: saved.agentName || fallback[store.id].agentName,
         inventory: saved.inventory,
-        draftOrder: saved.draftOrder && typeof saved.draftOrder === 'object' ? saved.draftOrder : {},
-        recentTickets: Array.isArray(saved.recentTickets) ? saved.recentTickets : [],
+        draftOrder:
+          saved.draftOrder && typeof saved.draftOrder === 'object'
+            ? saved.draftOrder
+            : {},
+        recentTickets: Array.isArray(saved.recentTickets)
+          ? saved.recentTickets
+          : [],
       }
     }
 
@@ -60,7 +75,7 @@ export function saveDemoState(state) {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
   } catch {
-    // Ignore storage quota / private mode failures in demo
+    // Ignore storage quota errors
   }
 }
 
@@ -81,7 +96,7 @@ export function getStoreIdFromUrl() {
       return requested
     }
   } catch {
-    // Fallback to default store
+    // Fallback to default
   }
   return DEFAULT_STORE_ID
 }
@@ -92,6 +107,6 @@ export function syncStoreIdToUrl(storeId) {
     url.searchParams.set('store', storeId)
     window.history.replaceState({}, '', url.toString())
   } catch {
-    // Ignore history API restrictions
+    // Ignore history restrictions
   }
 }

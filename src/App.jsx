@@ -1,13 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { CheckCircle2, MessageCircle } from 'lucide-react'
 import AppHeader from './components/AppHeader'
-import InventoryList from './components/InventoryList'
-import OrderBar from './components/OrderBar'
-import OrderSidebar from './components/OrderSidebar'
+import CoolerPanel from './components/CoolerPanel'
 import RecentTickets from './components/RecentTickets'
-import RoleSwitcher from './components/RoleSwitcher'
 import SecurityTicketModal from './components/SecurityTicketModal'
-import StoreOverview from './components/StoreOverview'
+import SecurityValidationCard from './components/SecurityValidationCard'
+import WhatsAppTicketCard from './components/WhatsAppTicketCard'
 import { MOCK_STORES, STUDIO_CONFIG } from './data/mockStores'
 import { getStockStatus } from './utils/formatters'
 import {
@@ -17,13 +15,15 @@ import {
   saveDemoState,
   syncStoreIdToUrl,
 } from './utils/storage'
+import { buildTicketPayload } from './utils/whatsappTicket'
 
 export default function App() {
   const [storesMap, setStoresMap] = useState(() => loadDemoState())
   const [activeStoreId, setActiveStoreId] = useState(() => getStoreIdFromUrl())
   const [role, setRole] = useState('pulpero')
-  const [filter, setFilter] = useState('all')
   const [isModalOpen, setIsModalOpen] = useState(false)
+  const [verifiedTicket, setVerifiedTicket] = useState(null)
+  const [highlightSecurity, setHighlightSecurity] = useState(false)
   const [toast, setToast] = useState('')
 
   const activeStore = storesMap[activeStoreId] || Object.values(storesMap)[0]
@@ -38,9 +38,15 @@ export default function App() {
 
   useEffect(() => {
     if (!toast) return undefined
-    const timer = window.setTimeout(() => setToast(''), 2600)
+    const timer = window.setTimeout(() => setToast(''), 2800)
     return () => window.clearTimeout(timer)
   }, [toast])
+
+  useEffect(() => {
+    if (!highlightSecurity) return undefined
+    const timer = window.setTimeout(() => setHighlightSecurity(false), 1800)
+    return () => window.clearTimeout(timer)
+  }, [highlightSecurity])
 
   const selectedItems = useMemo(() => {
     return activeStore.inventory
@@ -61,32 +67,18 @@ export default function App() {
     [selectedItems],
   )
 
-  const lowStockCount = useMemo(
-    () =>
-      activeStore.inventory.filter(
-        (item) => getStockStatus(item.stock, item.minStock).isLow,
-      ).length,
-    [activeStore.inventory],
-  )
-
   function showToast(message) {
     setToast(message)
   }
 
   function handleSelectStore(storeId) {
     setActiveStoreId(storeId)
-    setFilter('all')
+    setVerifiedTicket(null)
     setIsModalOpen(false)
   }
 
-  function handleChangeRole(nextRole) {
-    setRole(nextRole)
-    if (nextRole === 'agente' && filter === 'ordered') {
-      setFilter('all')
-    }
-  }
-
   function handleChangeOrderQty(productId, nextQty) {
+    setVerifiedTicket(null)
     setStoresMap((prev) => {
       const store = prev[activeStoreId]
       const nextDraft = { ...store.draftOrder }
@@ -122,22 +114,23 @@ export default function App() {
   }
 
   function handleSuggestMissing() {
+    setVerifiedTicket(null)
     setStoresMap((prev) => {
       const store = prev[activeStoreId]
       const nextDraft = { ...store.draftOrder }
-      let addedCount = 0
+      let count = 0
 
       for (const item of store.inventory) {
         const status = getStockStatus(item.stock, item.minStock)
         const gap = Math.max(0, item.targetStock - item.stock)
         if (status.isLow && gap > 0) {
           nextDraft[item.id] = gap
-          addedCount += 1
+          count += 1
         }
       }
 
-      if (addedCount > 0) {
-        showToast(`Se sugirieron cantidades para ${addedCount} productos con stock bajo.`)
+      if (count > 0) {
+        showToast(`Cantidades sugeridas cargadas para ${count} productos.`)
       }
 
       return {
@@ -150,23 +143,16 @@ export default function App() {
     })
   }
 
-  function handleClearDraft() {
-    setStoresMap((prev) => ({
-      ...prev,
-      [activeStoreId]: {
-        ...prev[activeStoreId],
-        draftOrder: {},
-      },
-    }))
-    showToast('Borrador de pedido limpiado.')
-  }
-
   function handleRecordVisit() {
     setStoresMap((prev) => ({
       ...prev,
       [activeStoreId]: {
         ...prev[activeStoreId],
         lastVisit: new Date().toISOString(),
+        inventory: prev[activeStoreId].inventory.map((item) => ({
+          ...item,
+          lastVisitStock: item.stock,
+        })),
       },
     }))
     showToast('Visita del agente registrada y guardada en localStorage.')
@@ -175,72 +161,95 @@ export default function App() {
   function handleResetDemo() {
     const fresh = resetDemoState()
     setStoresMap(fresh)
-    setFilter('all')
+    setVerifiedTicket(null)
     setIsModalOpen(false)
     showToast('Demo reiniciada a valores iniciales.')
   }
 
   function handleTicketCreated(ticket) {
+    setVerifiedTicket(ticket)
     setStoresMap((prev) => {
       const store = prev[activeStoreId]
       return {
         ...prev,
         [activeStoreId]: {
           ...store,
-          draftOrder: {},
           recentTickets: [ticket, ...(store.recentTickets || [])].slice(0, 5),
         },
       }
     })
-    showToast(`Ticket ${ticket.orderId} creado (${ticket.status}).`)
+    showToast(`Ticket ${ticket.orderId} verificado y listo para WhatsApp.`)
+  }
+
+  function handleInlineSecurityValidated({ method, value }) {
+    const payload = buildTicketPayload({
+      store: activeStore,
+      items: selectedItems,
+      validationMethod: method,
+      validationValue: value,
+    })
+    handleTicketCreated(payload)
+  }
+
+  function handleRequestSendTicket() {
+    if (totalUnits === 0) return
+    setIsModalOpen(true)
+  }
+
+  function handlePromptSecurityCard() {
+    if (window.innerWidth < 1024) {
+      setIsModalOpen(true)
+      return
+    }
+    setHighlightSecurity(true)
+    const el = document.getElementById('validacion-seguridad')
+    el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }
 
   return (
-    <div className="flex min-h-dvh flex-col bg-slate-50 text-slate-900">
+    <div className="flex min-h-dvh flex-col bg-gradient-to-b from-slate-50 via-[#f3f7fa] to-slate-100/80 text-slate-900">
       <AppHeader
+        activeStore={activeStore}
         activeStoreId={activeStoreId}
         onSelectStore={handleSelectStore}
         onResetDemo={handleResetDemo}
       />
 
-      {/* Full-width responsive website main container */}
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-6 pb-28 sm:px-6 lg:px-8 lg:pb-12">
-        <StoreOverview
-          store={activeStore}
-          draftUnitsCount={totalUnits}
-          roleSwitcher={<RoleSwitcher role={role} onChangeRole={handleChangeRole} />}
-        />
-
-        {/* Responsive 2-column workspace: Product Grid + Sticky Order Sidebar */}
-        <div className="mt-6 grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-          <div className="lg:col-span-8">
-            <InventoryList
-              inventory={activeStore.inventory}
-              draftOrder={activeStore.draftOrder}
+      {/* Main responsive 2-column web layout matching the reference composition */}
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-7 sm:px-6 lg:px-8 lg:py-10">
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-8">
+          {/* Left: Interactive Cooler Inventory Panel */}
+          <div className="lg:col-span-7">
+            <CoolerPanel
+              store={activeStore}
               role={role}
-              filter={filter}
-              onChangeFilter={setFilter}
+              onChangeRole={setRole}
+              totalUnits={totalUnits}
               onChangeOrderQty={handleChangeOrderQty}
               onChangeLiveStock={handleChangeLiveStock}
               onSuggestMissing={handleSuggestMissing}
               onRecordVisit={handleRecordVisit}
+              onRequestSendTicket={handleRequestSendTicket}
             />
           </div>
 
-          <aside className="space-y-5 lg:sticky lg:top-24 lg:col-span-4">
-            <OrderSidebar
+          {/* Right: Live Security Validation Card + WhatsApp Ticket Card */}
+          <aside className="space-y-5 lg:sticky lg:top-6 lg:col-span-5">
+            <SecurityValidationCard
+              key={activeStoreId}
               store={activeStore}
-              role={role}
+              totalUnits={totalUnits}
+              highlighted={highlightSecurity}
+              onValidated={handleInlineSecurityValidated}
+            />
+
+            <WhatsAppTicketCard
+              store={activeStore}
               selectedItems={selectedItems}
               totalUnits={totalUnits}
               estimatedTotal={estimatedTotal}
-              lowStockCount={lowStockCount}
-              onSuggestMissing={handleSuggestMissing}
-              onClearDraft={handleClearDraft}
-              onOpenSubmitModal={() => setIsModalOpen(true)}
-              onRecordVisit={handleRecordVisit}
-              onSwitchToPulpero={() => handleChangeRole('pulpero')}
-              onChangeOrderQty={handleChangeOrderQty}
+              verifiedTicket={verifiedTicket}
+              onPromptSecurity={handlePromptSecurityCard}
             />
 
             <RecentTickets tickets={activeStore.recentTickets} />
@@ -248,20 +257,26 @@ export default function App() {
         </div>
       </main>
 
-      {/* Clean website footer */}
-      <footer className="border-t border-slate-200/80 bg-white pb-20 lg:pb-0">
-        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-6 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
-          <div className="max-w-xl">
-            <p className="text-xs font-bold text-slate-900">
-              {STUDIO_CONFIG.disclaimer}
-            </p>
-            <p className="mt-1 text-xs leading-relaxed text-slate-500">
-              Sitio web prototipo independiente diseñado por {STUDIO_CONFIG.studioName} como complemento ligero al portal {STUDIO_CONFIG.portalName}. Los tickets se envían con estado{' '}
-              <strong>Pendiente de validación</strong>.
-            </p>
-          </div>
+      {/* Clean Studio Footer matching reference */}
+      <footer className="border-t border-slate-200/80 bg-white">
+        <div className="mx-auto max-w-6xl px-4 py-7 text-center sm:px-6 lg:px-8">
+          <a
+            href={`https://wa.me/${STUDIO_CONFIG.whatsappNumber}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 text-base font-extrabold tracking-tight text-slate-900 transition hover:text-[#16467A] sm:text-lg"
+          >
+            <MessageCircle className="h-5 w-5 text-emerald-600" />
+            <span>
+              {STUDIO_CONFIG.studioName} · {STUDIO_CONFIG.whatsappDisplay}
+            </span>
+          </a>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <p className="mt-1 text-xs font-medium text-slate-500 sm:text-sm">
+            {STUDIO_CONFIG.studioTagline}
+          </p>
+
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
             {MOCK_STORES.map((store) => (
               <button
                 key={store.id}
@@ -269,49 +284,35 @@ export default function App() {
                 onClick={() => handleSelectStore(store.id)}
                 className={`rounded-lg px-2.5 py-1 font-mono text-[11px] font-medium transition ${
                   store.id === activeStoreId
-                    ? 'bg-slate-900 text-white'
-                    : 'border border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 hover:text-slate-900'
+                    ? 'bg-[#16467A] text-white'
+                    : 'border border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300'
                 }`}
               >
                 ?store={store.id}
               </button>
             ))}
-            <a
-              href={`https://wa.me/${STUDIO_CONFIG.whatsappNumber}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-teal-50 px-3 py-1 text-xs font-semibold text-teal-800 transition hover:bg-teal-100"
-            >
-              <MessageCircle className="h-3.5 w-3.5" />
-              WhatsApp {STUDIO_CONFIG.whatsappDisplay}
-            </a>
           </div>
+
+          <p className="mt-3 text-[11px] text-slate-400">
+            {STUDIO_CONFIG.disclaimer} · Complemento QR no oficial para el portal{' '}
+            {STUDIO_CONFIG.portalName} (estado inicial: Pendiente de validación).
+          </p>
         </div>
       </footer>
-
-      {/* Sticky mobile bottom action bar */}
-      <OrderBar
-        role={role}
-        selectedItemsCount={selectedItems.length}
-        totalUnits={totalUnits}
-        estimatedTotal={estimatedTotal}
-        onOpenSubmitModal={() => setIsModalOpen(true)}
-        onSwitchToPulpero={() => handleChangeRole('pulpero')}
-      />
 
       {/* Toast notification */}
       {toast && (
         <div
           role="status"
           aria-live="polite"
-          className="fixed top-20 right-4 z-50 flex max-w-sm items-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-xs font-medium text-white shadow-xl"
+          className="fixed top-4 right-4 z-50 flex max-w-sm items-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-xs font-medium text-white shadow-xl"
         >
-          <CheckCircle2 className="h-4 w-4 shrink-0 text-teal-400" />
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
           <span>{toast}</span>
         </div>
       )}
 
-      {/* Security lock + WhatsApp ticket modal */}
+      {/* Security lock modal triggered from "Enviar ticket (N unidades)" */}
       {isModalOpen && (
         <SecurityTicketModal
           store={activeStore}

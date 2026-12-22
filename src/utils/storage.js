@@ -1,0 +1,97 @@
+import { DEFAULT_STORE_ID, MOCK_STORES } from '../data/mockStores'
+
+const STORAGE_KEY = 'dospinos_solucion_demo_v1'
+
+function cloneInitialState() {
+  const storesMap = {}
+
+  for (const store of MOCK_STORES) {
+    storesMap[store.id] = {
+      ...store,
+      inventory: store.inventory.map((item) => ({ ...item })),
+      security: {
+        ...store.security,
+        authorizedPhones: [...store.security.authorizedPhones],
+        authorizedPhonesDisplay: [...store.security.authorizedPhonesDisplay],
+      },
+      draftOrder: {},
+      recentTickets: [],
+    }
+  }
+
+  return storesMap
+}
+
+export function loadDemoState() {
+  const fallback = cloneInitialState()
+
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY)
+    if (!raw) return fallback
+
+    const parsed = JSON.parse(raw)
+    if (!parsed || typeof parsed !== 'object') return fallback
+
+    const merged = {}
+    for (const store of MOCK_STORES) {
+      const saved = parsed[store.id]
+      if (!saved || !Array.isArray(saved.inventory)) {
+        merged[store.id] = fallback[store.id]
+        continue
+      }
+
+      merged[store.id] = {
+        ...fallback[store.id],
+        lastVisit: saved.lastVisit || fallback[store.id].lastVisit,
+        agentName: saved.agentName || fallback[store.id].agentName,
+        inventory: saved.inventory,
+        draftOrder: saved.draftOrder && typeof saved.draftOrder === 'object' ? saved.draftOrder : {},
+        recentTickets: Array.isArray(saved.recentTickets) ? saved.recentTickets : [],
+      }
+    }
+
+    return merged
+  } catch {
+    return fallback
+  }
+}
+
+export function saveDemoState(state) {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
+  } catch {
+    // Ignore storage quota / private mode failures in demo
+  }
+}
+
+export function resetDemoState() {
+  try {
+    window.localStorage.removeItem(STORAGE_KEY)
+  } catch {
+    // Ignore storage errors
+  }
+  return cloneInitialState()
+}
+
+export function getStoreIdFromUrl() {
+  try {
+    const params = new URLSearchParams(window.location.search)
+    const requested = params.get('store')
+    if (requested && MOCK_STORES.some((s) => s.id === requested)) {
+      return requested
+    }
+  } catch {
+    // Fallback to default store
+  }
+  return DEFAULT_STORE_ID
+}
+
+export function syncStoreIdToUrl(storeId) {
+  try {
+    const url = new URL(window.location.href)
+    url.searchParams.set('store', storeId)
+    window.history.replaceState({}, '', url.toString())
+  } catch {
+    // Ignore history API restrictions
+  }
+}

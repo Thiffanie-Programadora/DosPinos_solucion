@@ -1,7 +1,7 @@
 import { DEFAULT_STORE_ID, MOCK_STORES } from '../data/mockStores'
 
 const STORAGE_KEY = 'dospinos_solucion_state_v5'
-const LOCAL_NETWORK_FALLBACK = 'http://192.168.1.46:5173'
+const PUBLIC_PAGES_URL = 'https://thiffanie-programadora.github.io/DosPinos_solucion'
 
 function buildInitialDraft(inventory) {
   const draft = {}
@@ -152,13 +152,14 @@ export function getDefaultQrBaseUrl() {
   }
 
   try {
-    const { hostname, origin } = window.location
+    const { hostname, origin, pathname } = window.location
     if (hostname === 'localhost' || hostname === '127.0.0.1') {
-      return LOCAL_NETWORK_FALLBACK
+      return PUBLIC_PAGES_URL
     }
-    return origin
+    const cleanPath = pathname.replace(/\/index\.html$/, '').replace(/\/$/, '')
+    return `${origin}${cleanPath}`
   } catch {
-    return LOCAL_NETWORK_FALLBACK
+    return PUBLIC_PAGES_URL
   }
 }
 

@@ -5,30 +5,32 @@ import {
   ClipboardCheck,
   PackageCheck,
   PackageSearch,
-  QrCode,
   Search,
+  ShoppingBasket,
   Sparkles,
+  Trash2,
+  Truck,
 } from 'lucide-react'
-import { formatRelativeVisit, getStockStatus } from '../utils/formatters'
-import DosPinosLogo from './DosPinosLogo'
+import { getStockStatus } from '../utils/formatters'
 import ProductCard from './ProductCard'
 
 export default function CoolerPanel({
   store,
   role,
   onChangeRole,
+  activeCategory,
+  onChangeCategory,
   selectedItems,
   totalUnits,
   onChangeOrderQty,
   onChangeLiveStock,
   onSuggestMissing,
+  onClearDraft,
   onRecordVisit,
   onApplyAgentRefill,
   onRequestSendTicket,
-  onOpenQrModal,
 }) {
   const [searchQuery, setSearchQuery] = useState('')
-  const [activeCategory, setActiveCategory] = useState('Todos')
   const [activeSubcategory, setActiveSubcategory] = useState('Todas')
 
   const lowStockCount = store.inventory.filter(
@@ -130,79 +132,67 @@ export default function CoolerPanel({
   )
 
   return (
-    <section className="overflow-hidden rounded-[1.75rem] border border-slate-200/90 bg-white p-5 shadow-[0_18px_50px_-20px_rgba(15,23,42,0.16)] sm:p-6">
-      {/* Dos Pinos emblem + cooler title + QR button */}
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-3.5">
-          <div className="shrink-0 rounded-full ring-4 ring-emerald-50">
-            <DosPinosLogo className="h-12 w-12" />
-          </div>
-          <div className="min-w-0">
-            <h2 className="text-base font-extrabold uppercase leading-tight tracking-tight text-slate-900 sm:text-lg">
-              {store.coolerLabel} · {store.name}
-            </h2>
-            <p className="mt-0.5 text-xs text-slate-500">
-              Última visita:{' '}
-              <strong className="font-semibold text-slate-700">
-                {formatRelativeVisit(store.lastVisit)}
-              </strong>{' '}
-              · Agente {store.agentName} · {store.inventory.length} líneas activas
-            </p>
-          </div>
+    <section
+      id="inventario-camara"
+      className="rounded-3xl border border-slate-200/90 bg-white p-4 shadow-[0_14px_40px_-20px_rgba(15,23,42,0.14)] sm:p-5"
+    >
+      {/* Top Row: Role toggle + contextual action */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div
+          role="tablist"
+          aria-label="Seleccionar rol"
+          className="grid flex-1 grid-cols-2 rounded-2xl bg-slate-100 p-1 sm:max-w-xs"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={role === 'pulpero'}
+            onClick={() => onChangeRole('pulpero')}
+            className={`inline-flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-bold transition ${
+              role === 'pulpero'
+                ? 'bg-gradient-to-r from-[#164E87] to-[#0F9D58] text-white shadow-sm'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <ShoppingBasket className="h-3.5 w-3.5" />
+            <span>Pulpero</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={role === 'agente'}
+            onClick={() => onChangeRole('agente')}
+            className={`inline-flex items-center justify-center gap-1.5 rounded-xl py-2 text-xs font-bold transition ${
+              role === 'agente'
+                ? 'bg-gradient-to-r from-[#164E87] to-[#0F9D58] text-white shadow-sm'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <Truck className="h-3.5 w-3.5" />
+            <span>Agente</span>
+          </button>
         </div>
 
-        <button
-          type="button"
-          onClick={() => onOpenQrModal(role)}
-          title="Ver código QR de esta cámara fría"
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-[#16467A] transition hover:border-[#16467A]/40 hover:bg-sky-50"
-        >
-          <QrCode className="h-4 w-4" />
-          <span className="hidden sm:inline">Ver QR</span>
-        </button>
-      </div>
-
-      {/* Single-line dual role segmented toggle */}
-      <div
-        role="tablist"
-        aria-label="Seleccionar rol"
-        className="mt-4 grid grid-cols-2 rounded-xl bg-slate-100 p-1"
-      >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={role === 'pulpero'}
-          onClick={() => onChangeRole('pulpero')}
-          className={`rounded-lg py-2 text-xs font-bold transition sm:text-sm ${
-            role === 'pulpero'
-              ? 'bg-gradient-to-r from-[#164E87] to-[#0F9D58] text-white shadow-sm'
-              : 'text-slate-600 hover:text-slate-900'
-          }`}
-        >
-          Pulpero
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={role === 'agente'}
-          onClick={() => onChangeRole('agente')}
-          className={`rounded-lg py-2 text-xs font-bold transition sm:text-sm ${
-            role === 'agente'
-              ? 'bg-gradient-to-r from-[#164E87] to-[#0F9D58] text-white shadow-sm'
-              : 'text-slate-600 hover:text-slate-900'
-          }`}
-        >
-          Agente
-        </button>
+        {/* Search input on same row in desktop */}
+        <div className="relative flex-1 sm:max-w-xs">
+          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={`Buscar entre ${store.inventory.length} productos...`}
+            className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pr-3 pl-9 text-xs text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#16467A] focus:bg-white focus:ring-2 focus:ring-[#16467A]/10"
+          />
+        </div>
       </div>
 
       {/* Alert / Agent Refill Summary */}
       {role === 'pulpero' ? (
         <div
-          className={`mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-semibold ${
+          className={`mt-3.5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border px-3.5 py-2.5 text-xs font-semibold ${
             lowStockCount > 0
-              ? 'border-amber-200/80 bg-amber-50/90 text-amber-900'
-              : 'border-emerald-200/80 bg-emerald-50/90 text-emerald-800'
+              ? 'border-amber-200/90 bg-amber-50/80 text-amber-950'
+              : 'border-emerald-200/80 bg-emerald-50/80 text-emerald-900'
           }`}
         >
           <span className="inline-flex items-center gap-2">
@@ -214,25 +204,37 @@ export default function CoolerPanel({
             {lowStockCount > 0
               ? `${lowStockCount} ${
                   lowStockCount === 1
-                    ? 'producto con stock bajo'
-                    : 'productos con stock bajo'
+                    ? 'producto requiere reposición'
+                    : 'productos requieren reposición'
                 }`
               : 'Todos los productos con stock óptimo'}
           </span>
 
-          {lowStockCount > 0 && (
-            <button
-              type="button"
-              onClick={onSuggestMissing}
-              className="inline-flex items-center gap-1 rounded-lg bg-white/90 px-2.5 py-1 text-[11px] font-bold text-amber-900 ring-1 ring-amber-300/70 transition hover:bg-white"
-            >
-              <Sparkles className="h-3 w-3 text-amber-600" />
-              Sugerir faltantes
-            </button>
-          )}
+          <div className="flex items-center gap-1.5">
+            {lowStockCount > 0 && (
+              <button
+                type="button"
+                onClick={onSuggestMissing}
+                className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-[11px] font-bold text-amber-900 shadow-2xs ring-1 ring-amber-300/80 transition hover:bg-amber-100/50"
+              >
+                <Sparkles className="h-3 w-3 text-amber-600" />
+                Sugerir faltantes
+              </button>
+            )}
+            {totalUnits > 0 && (
+              <button
+                type="button"
+                onClick={onClearDraft}
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold text-slate-600 transition hover:border-rose-200 hover:text-rose-700"
+              >
+                <Trash2 className="h-3 w-3" />
+                Vaciar
+              </button>
+            )}
+          </div>
         </div>
       ) : (
-        <div className="mt-4 rounded-2xl border border-sky-200/90 bg-sky-50/75 p-4">
+        <div className="mt-3.5 rounded-2xl border border-sky-200/90 bg-sky-50/75 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <PackageCheck className="h-4 w-4 text-[#16467A]" />
@@ -259,7 +261,7 @@ export default function CoolerPanel({
                 {agentRefillPlan.map((item) => (
                   <li
                     key={item.id}
-                    className="flex items-center justify-between rounded-lg bg-white/90 px-2.5 py-1.5 text-xs ring-1 ring-sky-200/70"
+                    className="flex items-center justify-between rounded-xl bg-white px-2.5 py-1.5 text-xs ring-1 ring-sky-200/70"
                   >
                     <div className="min-w-0">
                       <p className="truncate font-semibold text-slate-800">
@@ -313,76 +315,66 @@ export default function CoolerPanel({
         </div>
       )}
 
-      {/* Search + 7-Category filter bar */}
-      <div className="mt-4 space-y-2.5">
-        <div className="relative">
-          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={`Buscar producto, presentación o marca (${store.inventory.length} referencias)...`}
-            className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pr-3 pl-9 text-xs text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-[#16467A] focus:bg-white focus:ring-2 focus:ring-[#16467A]/10"
-          />
-        </div>
+      {/* Clean single-line scrollable category tabs */}
+      <div className="mt-3.5 flex items-center gap-1.5 overflow-x-auto pb-1.5">
+        {categories.map((cat) => {
+          const count =
+            cat === 'Todos'
+              ? store.inventory.length
+              : cat === 'Stock bajo'
+                ? lowStockCount
+                : cat === 'En pedido'
+                  ? orderedCount
+                  : store.inventory.filter((i) => i.category === cat).length
 
-        {/* Main category pills */}
-        <div className="flex flex-wrap items-center gap-1.5">
-          {categories.map((cat) => {
-            const count =
-              cat === 'Todos'
-                ? store.inventory.length
-                : cat === 'Stock bajo'
-                  ? lowStockCount
-                  : cat === 'En pedido'
-                    ? orderedCount
-                    : store.inventory.filter((i) => i.category === cat).length
+          const label = cat.replace(/^\d+\.\s*/, '')
 
-            return (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => {
-                  setActiveCategory(cat)
-                  setActiveSubcategory('Todas')
-                }}
-                className={`rounded-full px-3 py-1 text-[11px] font-bold transition ${
-                  activeCategory === cat
-                    ? 'bg-[#16467A] text-white shadow-2xs'
-                    : 'border border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 hover:bg-white hover:text-slate-900'
+          return (
+            <button
+              key={cat}
+              type="button"
+              onClick={() => {
+                onChangeCategory(cat)
+                setActiveSubcategory('Todas')
+              }}
+              className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-bold transition ${
+                activeCategory === cat
+                  ? 'bg-[#16467A] text-white shadow-xs'
+                  : 'border border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300 hover:bg-white hover:text-slate-900'
+              }`}
+            >
+              {label}{' '}
+              <span
+                className={`ml-0.5 text-[10px] ${
+                  activeCategory === cat ? 'text-sky-200' : 'text-slate-400'
                 }`}
               >
-                {cat} ({count})
-              </button>
-            )
-          })}
-        </div>
-
-        {/* Subcategory pills when a category is selected */}
-        {subcategories.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5 rounded-xl bg-slate-50/90 p-2">
-            {subcategories.map((sub) => (
-              <button
-                key={sub}
-                type="button"
-                onClick={() => setActiveSubcategory(sub)}
-                className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
-                  effectiveSubcategory === sub
-                    ? 'bg-emerald-600 text-white'
-                    : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:text-slate-900'
-                }`}
-              >
-                {sub}
-              </button>
-            ))}
-          </div>
-        )}
-
-        <p className="text-[11px] font-medium text-slate-400">
-          Mostrando <strong className="text-slate-600">{filteredInventory.length}</strong> de{' '}
-          {store.inventory.length} productos del portafolio Dos Pinos
-        </p>
+                {count}
+              </span>
+            </button>
+          )
+        })}
       </div>
+
+      {/* Subcategory pills when a category is selected */}
+      {subcategories.length > 0 && (
+        <div className="mt-2 flex flex-wrap items-center gap-1.5 rounded-xl bg-slate-50/90 p-2">
+          {subcategories.map((sub) => (
+            <button
+              key={sub}
+              type="button"
+              onClick={() => setActiveSubcategory(sub)}
+              className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
+                effectiveSubcategory === sub
+                  ? 'bg-emerald-600 text-white'
+                  : 'bg-white text-slate-600 ring-1 ring-slate-200 hover:text-slate-900'
+              }`}
+            >
+              {sub}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Product rows */}
       {filteredInventory.length === 0 ? (
@@ -394,7 +386,7 @@ export default function CoolerPanel({
           <button
             type="button"
             onClick={() => {
-              setActiveCategory('Todos')
+              onChangeCategory('Todos')
               setActiveSubcategory('Todas')
               setSearchQuery('')
             }}
@@ -404,7 +396,7 @@ export default function CoolerPanel({
           </button>
         </div>
       ) : (
-        <div className="mt-3 space-y-3">
+        <div className="mt-3 space-y-2.5">
           {filteredInventory.map((product) => (
             <ProductCard
               key={product.id}
@@ -418,7 +410,7 @@ export default function CoolerPanel({
         </div>
       )}
 
-      {/* Sticky bottom CTA button */}
+      {/* Sticky mobile/bottom CTA button */}
       <div className="sticky bottom-3 z-10 mt-5">
         {role === 'pulpero' ? (
           <button

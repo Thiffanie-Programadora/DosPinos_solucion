@@ -24,6 +24,7 @@ export default function App() {
   const [storesMap, setStoresMap] = useState(() => loadStoreState())
   const [activeStoreId, setActiveStoreId] = useState(() => getStoreIdFromUrl())
   const [role, setRole] = useState(() => getRoleFromUrl())
+  const [activeCategory, setActiveCategory] = useState('Todos')
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [qrModalRole, setQrModalRole] = useState(null)
   const [qrBaseUrl, setQrBaseUrl] = useState(() => getDefaultQrBaseUrl())
@@ -72,12 +73,21 @@ export default function App() {
     [selectedItems],
   )
 
+  const lowStockCount = useMemo(
+    () =>
+      activeStore.inventory.filter(
+        (item) => getStockStatus(item.stock, item.minStock).isLow,
+      ).length,
+    [activeStore.inventory],
+  )
+
   function showToast(message) {
     setToast(message)
   }
 
   function handleSelectStore(storeId) {
     setActiveStoreId(storeId)
+    setActiveCategory('Todos')
     setVerifiedTicket(null)
     setIsModalOpen(false)
   }
@@ -148,6 +158,18 @@ export default function App() {
     })
   }
 
+  function handleClearDraft() {
+    setVerifiedTicket(null)
+    setStoresMap((prev) => ({
+      ...prev,
+      [activeStoreId]: {
+        ...prev[activeStoreId],
+        draftOrder: {},
+      },
+    }))
+    showToast('Pedido vaciado.')
+  }
+
   function handleRecordVisit() {
     setStoresMap((prev) => ({
       ...prev,
@@ -199,6 +221,7 @@ export default function App() {
   function handleResetInventory() {
     const fresh = resetStoreState()
     setStoresMap(fresh)
+    setActiveCategory('Todos')
     setVerifiedTicket(null)
     setIsModalOpen(false)
     showToast('Inventario restablecido a los valores iniciales.')
@@ -244,47 +267,51 @@ export default function App() {
     el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }
 
+  function handleQuickFilterLowStock() {
+    setActiveCategory('Stock bajo')
+    const el = document.getElementById('inventario-camara')
+    el?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
   return (
-    <div className="flex min-h-dvh flex-col bg-gradient-to-b from-slate-50 via-[#f3f7fa] to-slate-100/80 text-slate-900">
+    <div className="flex min-h-dvh flex-col bg-slate-50 text-slate-900">
       <AppHeader
         activeStore={activeStore}
         activeStoreId={activeStoreId}
+        lowStockCount={lowStockCount}
+        totalUnits={totalUnits}
+        estimatedTotal={estimatedTotal}
         onSelectStore={handleSelectStore}
         onResetInventory={handleResetInventory}
         onOpenQrModal={(initialRole) => setQrModalRole(initialRole)}
+        onQuickFilterLowStock={handleQuickFilterLowStock}
       />
 
       {/* Main responsive 2-column business workspace */}
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-7 sm:px-6 lg:px-8 lg:py-10 print:hidden">
-        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-8">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-7 print:hidden">
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
           {/* Left: Interactive Cooler Inventory Panel */}
-          <div className="lg:col-span-7">
+          <div className="lg:col-span-8">
             <CoolerPanel
               store={activeStore}
               role={role}
               onChangeRole={setRole}
+              activeCategory={activeCategory}
+              onChangeCategory={setActiveCategory}
               selectedItems={selectedItems}
               totalUnits={totalUnits}
               onChangeOrderQty={handleChangeOrderQty}
               onChangeLiveStock={handleChangeLiveStock}
               onSuggestMissing={handleSuggestMissing}
+              onClearDraft={handleClearDraft}
               onRecordVisit={handleRecordVisit}
               onApplyAgentRefill={handleApplyAgentRefill}
               onRequestSendTicket={handleRequestSendTicket}
-              onOpenQrModal={(initialRole) => setQrModalRole(initialRole)}
             />
           </div>
 
-          {/* Right: Security Validation + WhatsApp Ticket */}
-          <aside className="space-y-5 lg:sticky lg:top-6 lg:col-span-5">
-            <SecurityValidationCard
-              key={activeStoreId}
-              store={activeStore}
-              totalUnits={totalUnits}
-              highlighted={highlightSecurity}
-              onValidated={handleInlineSecurityValidated}
-            />
-
+          {/* Right: Live Ticket Summary + Security Validation + History */}
+          <aside className="space-y-5 lg:sticky lg:top-6 lg:col-span-4">
             <WhatsAppTicketCard
               store={activeStore}
               selectedItems={selectedItems}
@@ -294,6 +321,15 @@ export default function App() {
               onPromptSecurity={handlePromptSecurityCard}
             />
 
+            <SecurityValidationCard
+              key={activeStoreId}
+              store={activeStore}
+              totalUnits={totalUnits}
+              highlighted={highlightSecurity}
+              isVerified={Boolean(verifiedTicket)}
+              onValidated={handleInlineSecurityValidated}
+            />
+
             <RecentTickets tickets={activeStore.recentTickets} />
           </aside>
         </div>
@@ -301,30 +337,31 @@ export default function App() {
 
       {/* Studio Footer */}
       <footer className="border-t border-slate-200/80 bg-white print:hidden">
-        <div className="mx-auto max-w-6xl px-4 py-7 text-center sm:px-6 lg:px-8">
-          <a
-            href={`https://wa.me/${STUDIO_CONFIG.whatsappNumber}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 text-base font-extrabold tracking-tight text-slate-900 transition hover:text-[#16467A] sm:text-lg"
-          >
-            <MessageCircle className="h-5 w-5 text-emerald-600" />
-            <span>
-              {STUDIO_CONFIG.studioName} · {STUDIO_CONFIG.whatsappDisplay}
-            </span>
-          </a>
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 py-6 text-center sm:px-6 md:flex-row md:text-left lg:px-8">
+          <div>
+            <a
+              href={`https://wa.me/${STUDIO_CONFIG.whatsappNumber}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 text-sm font-extrabold tracking-tight text-slate-900 transition hover:text-[#16467A] sm:text-base"
+            >
+              <MessageCircle className="h-4 w-4 text-emerald-600" />
+              <span>
+                {STUDIO_CONFIG.studioName} · {STUDIO_CONFIG.whatsappDisplay}
+              </span>
+            </a>
+            <p className="mt-0.5 text-xs text-slate-500">
+              {STUDIO_CONFIG.studioTagline} · {STUDIO_CONFIG.disclaimer}
+            </p>
+          </div>
 
-          <p className="mt-1 text-xs font-medium text-slate-500 sm:text-sm">
-            {STUDIO_CONFIG.studioTagline}
-          </p>
-
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+          <div className="flex flex-wrap items-center justify-center gap-2">
             {MOCK_STORES.map((store) => (
               <button
                 key={store.id}
                 type="button"
                 onClick={() => handleSelectStore(store.id)}
-                className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
+                className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
                   store.id === activeStoreId
                     ? 'bg-[#16467A] text-white'
                     : 'border border-slate-200 bg-slate-50 text-slate-600 hover:border-slate-300'
@@ -334,11 +371,6 @@ export default function App() {
               </button>
             ))}
           </div>
-
-          <p className="mt-3 text-[11px] text-slate-400">
-            {STUDIO_CONFIG.disclaimer} · Complemento QR no oficial para el portal{' '}
-            {STUDIO_CONFIG.portalName} (estado inicial: Pendiente de validación).
-          </p>
         </div>
       </footer>
 

@@ -79,13 +79,25 @@ export default function WhatsAppTicketCard({
           </div>
 
           <span
-            className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold ring-1 backdrop-blur-xs ${
+            className={`animate-status-blink inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-extrabold ring-1 backdrop-blur-xs ${
               verifiedTicket
-                ? 'bg-emerald-300/25 text-white ring-emerald-200/50'
-                : 'bg-amber-400/20 text-amber-100 ring-amber-200/40'
+                ? 'bg-emerald-300/25 text-white ring-emerald-200/70'
+                : 'bg-amber-400/25 text-amber-50 ring-amber-300/70'
             }`}
           >
-            {verifiedTicket ? 'Listo para enviar' : 'Pendiente'}
+            <span className="relative flex h-2 w-2">
+              <span
+                className={`absolute inline-flex h-full w-full animate-ping rounded-full opacity-90 ${
+                  verifiedTicket ? 'bg-emerald-300' : 'bg-amber-300'
+                }`}
+              />
+              <span
+                className={`relative inline-flex h-2 w-2 rounded-full ${
+                  verifiedTicket ? 'bg-emerald-200' : 'bg-amber-300'
+                }`}
+              />
+            </span>
+            <span>{verifiedTicket ? 'Listo · Pendiente validación' : 'Pendiente de validación'}</span>
           </span>
         </div>
 

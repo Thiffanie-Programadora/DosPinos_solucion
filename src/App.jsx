@@ -319,6 +319,7 @@ export default function App() {
               estimatedTotal={estimatedTotal}
               verifiedTicket={verifiedTicket}
               onPromptSecurity={handlePromptSecurityCard}
+              onRemoveItem={(productId) => handleChangeOrderQty(productId, 0)}
             />
 
             <SecurityValidationCard

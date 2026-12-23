@@ -34,7 +34,7 @@ export default function AppHeader({
             <DosPinosLogo className="h-7 w-7 shrink-0" />
             <div className="flex min-w-0 items-center gap-2">
               <span className="truncate text-xs font-extrabold tracking-tight text-slate-900 sm:text-sm">
-                Sistema de Cámara Fría QR
+                Sistema QR
               </span>
               <span className="hidden rounded-full bg-slate-100 px-2 py-0.5 font-mono text-[10px] font-semibold text-slate-500 sm:inline-block">
                 #{activeStore.coolerId}

@@ -1,9 +1,13 @@
 import {
   AlertTriangle,
+  ArrowRight,
   Clock,
+  MapPin,
   QrCode,
   RotateCcw,
   ShoppingBag,
+  Snowflake,
+  Sparkles,
   Store,
 } from 'lucide-react'
 import { MOCK_STORES, STUDIO_CONFIG } from '../data/mockStores'
@@ -22,12 +26,9 @@ export default function AppHeader({
   onQuickFilterLowStock,
 }) {
   return (
-    <header className="relative border-b border-slate-200/80 bg-white print:hidden">
-      {/* Subtle ambient studio-grade accent line */}
-      <div className="h-1 w-full bg-gradient-to-r from-[#16467A] via-[#0F766E] to-[#0F9D58]" />
-
-      {/* Top sticky-style navigation bar */}
-      <div className="border-b border-slate-100 bg-white/95 backdrop-blur-md">
+    <header className="print:hidden">
+      {/* Crisp sticky-feel top utility navbar */}
+      <div className="border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2.5 px-4 py-2.5 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-2.5">
             <DosPinosLogo className="h-7 w-7 shrink-0" />
@@ -35,8 +36,8 @@ export default function AppHeader({
               <span className="truncate text-xs font-extrabold tracking-tight text-slate-900 sm:text-sm">
                 Sistema de Cámara Fría QR
               </span>
-              <span className="hidden rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-800 ring-1 ring-emerald-200/80 md:inline-block">
-                {STUDIO_CONFIG.conceptBadge}
+              <span className="hidden rounded-full bg-slate-100 px-2 py-0.5 font-mono text-[10px] font-semibold text-slate-500 sm:inline-block">
+                #{activeStore.coolerId}
               </span>
             </div>
           </div>
@@ -86,101 +87,139 @@ export default function AppHeader({
         </div>
       </div>
 
-      {/* Compact executive hero with live KPI cards */}
-      <div className="bg-[radial-gradient(ellipse_at_top_left,_rgba(15,157,88,0.06),_transparent_50%),radial-gradient(ellipse_at_top_right,_rgba(22,70,122,0.06),_transparent_50%)]">
-        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-5 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8 lg:py-6">
-          {/* Left: Brand + Store Identity */}
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center rounded-full bg-gradient-to-r from-[#16655B] to-[#0F9D58] px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-white">
-                {STUDIO_CONFIG.conceptBadge}
-              </span>
-              <span className="text-xs font-semibold text-slate-500">
-                {activeStore.coolerLabel} · {activeStore.routeCode}
-              </span>
-            </div>
+      {/* Signature executive hero card */}
+      <div className="mx-auto max-w-7xl px-4 pt-5 sm:px-6 lg:px-8">
+        <div className="relative overflow-hidden rounded-[1.75rem] bg-gradient-to-br from-[#0B2A4A] via-[#10446C] to-[#0B6E4F] p-5 text-white shadow-[0_20px_50px_-22px_rgba(11,42,74,0.55)] sm:p-6 lg:p-7">
+          {/* Ambient luminous light glows & subtle grid */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-24 -right-20 h-64 w-64 rounded-full bg-emerald-400/20 blur-3xl"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-24 -left-16 h-56 w-56 rounded-full bg-sky-400/15 blur-3xl"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 opacity-[0.06]"
+            style={{
+              backgroundImage:
+                'radial-gradient(circle at 1px 1px, #ffffff 1px, transparent 0)',
+              backgroundSize: '20px 20px',
+            }}
+          />
 
-            <div className="mt-2 flex items-center gap-3">
-              <DosPinosLogo className="h-11 w-11 shrink-0 drop-shadow-xs sm:h-12 sm:w-12" />
+          <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+            {/* Left: Framed Dos Pinos logo + crisp editorial typography + frosted pills */}
+            <div className="flex min-w-0 items-start gap-4 sm:items-center">
+              <div className="relative shrink-0">
+                <div className="absolute -inset-1 rounded-full bg-emerald-400/30 blur-md" />
+                <div className="relative rounded-full bg-white p-1 shadow-lg ring-2 ring-white/40">
+                  <DosPinosLogo className="h-12 w-12 sm:h-14 sm:w-14" />
+                </div>
+              </div>
+
               <div className="min-w-0">
-                <h1 className="truncate text-2xl font-extrabold tracking-tight sm:text-3xl">
-                  <span className="text-[#16467A]">{STUDIO_CONFIG.brandPrefix}</span>
-                  <span className="mx-1.5 text-slate-400">·</span>
-                  <span className="text-slate-900">{activeStore.shortTitle}</span>
+                {/* Top status pills */}
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-400/20 px-2.5 py-0.5 text-[10px] font-bold tracking-wider text-emerald-100 ring-1 ring-emerald-300/40 backdrop-blur-xs">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />
+                    {STUDIO_CONFIG.conceptBadge}
+                  </span>
+
+                  <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-sky-100 ring-1 ring-white/15 backdrop-blur-xs">
+                    <Snowflake className="h-3 w-3 text-sky-200" />
+                    {activeStore.coolerLabel}
+                  </span>
+
+                  <span className="hidden items-center gap-1 text-[11px] font-medium text-sky-100/80 sm:inline-flex">
+                    <MapPin className="h-3 w-3 text-emerald-300" />
+                    {activeStore.routeCode}
+                  </span>
+                </div>
+
+                {/* Display heading */}
+                <h1 className="mt-2 flex flex-wrap items-baseline gap-x-2.5 text-2xl font-extrabold tracking-tight sm:text-3xl lg:text-[2.1rem]">
+                  <span className="text-white">{STUDIO_CONFIG.brandPrefix}</span>
+                  <span className="font-light text-emerald-300/70">/</span>
+                  <span className="bg-gradient-to-r from-emerald-200 via-teal-100 to-white bg-clip-text text-transparent">
+                    {activeStore.name}
+                  </span>
                 </h1>
-                <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-slate-500">
-                  <span className="font-medium text-slate-700">
+
+                {/* Clean frosted subtitle chips */}
+                <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[11px]">
+                  <span className="inline-flex items-center rounded-lg bg-white/12 px-2.5 py-1 font-semibold text-white ring-1 ring-white/15 backdrop-blur-xs">
                     {STUDIO_CONFIG.subtitle}
                   </span>
-                  <span>·</span>
-                  <span>
+                  <span className="inline-flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1 text-sky-100 ring-1 ring-white/10 backdrop-blur-xs">
+                    <Sparkles className="h-3 w-3 text-emerald-300" />
                     Diseño por{' '}
-                    <strong className="font-semibold text-slate-800">
+                    <strong className="font-bold text-white">
                       {STUDIO_CONFIG.studioName}
                     </strong>
                   </span>
-                  <span className="hidden sm:inline">·</span>
-                  <span className="hidden sm:inline">
-                    Complemento Portal {STUDIO_CONFIG.portalName} ({activeStore.abastecidosAccount})
+                  <span className="hidden items-center rounded-lg bg-slate-950/25 px-2.5 py-1 text-sky-100/90 ring-1 ring-white/10 md:inline-flex">
+                    Complemento {STUDIO_CONFIG.portalName} ·{' '}
+                    <span className="ml-1 font-mono font-semibold text-emerald-200">
+                      {activeStore.abastecidosAccount}
+                    </span>
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Right: 3 Unified Glassmorphic KPI Cards */}
+            <div className="grid grid-cols-3 gap-2.5 lg:w-[430px] lg:shrink-0">
+              <button
+                type="button"
+                onClick={onQuickFilterLowStock}
+                className="group rounded-2xl border border-amber-300/30 bg-white/10 p-3 text-left backdrop-blur-md transition hover:border-amber-300/60 hover:bg-white/15"
+              >
+                <div className="flex items-center gap-1.5 text-[11px] font-semibold text-amber-200">
+                  <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">Stock bajo</span>
+                </div>
+                <p className="mt-1.5 text-xl font-extrabold leading-none text-white tabular-nums">
+                  {lowStockCount}
+                  <span className="ml-1 text-[11px] font-medium text-sky-100/80">
+                    prod.
                   </span>
                 </p>
-              </div>
-            </div>
-          </div>
+                <p className="mt-1.5 inline-flex items-center gap-0.5 text-[10px] font-semibold text-amber-200 group-hover:translate-x-0.5 transition">
+                  <span>{lowStockCount > 0 ? 'Ver faltantes' : 'Todo OK'}</span>
+                  {lowStockCount > 0 && <ArrowRight className="h-2.5 w-2.5" />}
+                </p>
+              </button>
 
-          {/* Right: 3 Compact Live KPI Tiles */}
-          <div className="grid grid-cols-3 gap-2.5 lg:w-[460px] lg:shrink-0">
-            <button
-              type="button"
-              onClick={onQuickFilterLowStock}
-              className={`group rounded-2xl border p-3 text-left transition ${
-                lowStockCount > 0
-                  ? 'border-amber-200/90 bg-amber-50/70 hover:border-amber-300 hover:bg-amber-50'
-                  : 'border-emerald-200/80 bg-emerald-50/60 hover:border-emerald-300'
-              }`}
-            >
-              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
-                <AlertTriangle
-                  className={`h-3.5 w-3.5 shrink-0 ${
-                    lowStockCount > 0 ? 'text-amber-600' : 'text-emerald-600'
-                  }`}
-                />
-                <span className="truncate">Stock bajo</span>
+              <div className="rounded-2xl border border-emerald-300/30 bg-white/10 p-3 backdrop-blur-md">
+                <div className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-200">
+                  <ShoppingBag className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">Pedido</span>
+                </div>
+                <p className="mt-1.5 text-xl font-extrabold leading-none text-white tabular-nums">
+                  {totalUnits}
+                  <span className="ml-1 text-[11px] font-medium text-sky-100/80">
+                    uds
+                  </span>
+                </p>
+                <p className="mt-1.5 truncate text-[10px] font-bold text-emerald-200 tabular-nums">
+                  {formatColones(estimatedTotal)} est.
+                </p>
               </div>
-              <p className="mt-1 text-lg font-extrabold leading-none text-slate-900 tabular-nums">
-                {lowStockCount}{' '}
-                <span className="text-[11px] font-semibold text-slate-500">prod.</span>
-              </p>
-              <p className="mt-1 truncate text-[10px] font-semibold text-amber-800 group-hover:underline">
-                {lowStockCount > 0 ? 'Ver faltantes →' : 'Todo en orden'}
-              </p>
-            </button>
 
-            <div className="rounded-2xl border border-emerald-200/80 bg-emerald-50/50 p-3">
-              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
-                <ShoppingBag className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                <span className="truncate">Pedido actual</span>
+              <div className="rounded-2xl border border-white/15 bg-white/10 p-3 backdrop-blur-md">
+                <div className="flex items-center gap-1.5 text-[11px] font-semibold text-sky-200">
+                  <Clock className="h-3.5 w-3.5 shrink-0" />
+                  <span className="truncate">Visita</span>
+                </div>
+                <p className="mt-1.5 truncate text-sm font-extrabold leading-tight text-white">
+                  {formatRelativeVisit(activeStore.lastVisit)}
+                </p>
+                <p className="mt-1.5 truncate text-[10px] font-medium text-sky-100/80">
+                  {activeStore.agentName}
+                </p>
               </div>
-              <p className="mt-1 text-lg font-extrabold leading-none text-slate-900 tabular-nums">
-                {totalUnits}{' '}
-                <span className="text-[11px] font-semibold text-slate-500">uds</span>
-              </p>
-              <p className="mt-1 truncate text-[10px] font-bold text-emerald-700 tabular-nums">
-                {formatColones(estimatedTotal)} est.
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-slate-200/80 bg-white/90 p-3">
-              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
-                <Clock className="h-3.5 w-3.5 shrink-0 text-[#16467A]" />
-                <span className="truncate">Última visita</span>
-              </div>
-              <p className="mt-1 truncate text-sm font-extrabold leading-tight text-slate-900">
-                {formatRelativeVisit(activeStore.lastVisit)}
-              </p>
-              <p className="mt-1 truncate text-[10px] font-medium text-slate-500">
-                {activeStore.agentName}
-              </p>
             </div>
           </div>
         </div>

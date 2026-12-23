@@ -288,7 +288,7 @@ export default function App() {
       />
 
       {/* Main responsive 2-column business workspace */}
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-7 print:hidden">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 sm:px-6 lg:px-8 lg:py-6 print:hidden">
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
           {/* Left: Interactive Cooler Inventory Panel */}
           <div className="lg:col-span-8">

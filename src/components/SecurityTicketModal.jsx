@@ -156,20 +156,26 @@ export default function SecurityTicketModal({
       className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 p-0 backdrop-blur-xs sm:items-center sm:p-4"
     >
       <div className="max-h-[92vh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl">
-        <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-4">
+        <div
+          className={`flex items-start justify-between gap-3 px-5 py-4 text-white ${
+            ticket
+              ? 'bg-gradient-to-r from-[#075E54] via-[#0B7D4D] to-[#129957]'
+              : 'bg-gradient-to-r from-[#0B2A4A] via-[#123D68] to-[#164E87]'
+          }`}
+        >
           <div className="flex items-center gap-3">
-            <div
-              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
-                ticket ? 'bg-emerald-50 text-emerald-700' : 'bg-[#0F4C81] text-white'
-              }`}
-            >
-              {ticket ? <ShieldCheck className="h-5 w-5" /> : <Lock className="h-4 w-4" />}
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white/15 ring-1 ring-white/25 backdrop-blur-xs">
+              {ticket ? (
+                <ShieldCheck className="h-5 w-5 text-emerald-200" />
+              ) : (
+                <Lock className="h-4 w-4 text-sky-200" />
+              )}
             </div>
             <div>
-              <h2 id="security-modal-title" className="text-sm font-bold text-slate-900">
-                {ticket ? 'Ticket listo para WhatsApp' : 'Validación de Seguridad'}
+              <h2 id="security-modal-title" className="text-sm font-extrabold text-white">
+                {ticket ? 'Pedido confirmado · WhatsApp' : 'Confirmar pedido con PIN'}
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-sky-100/90">
                 {store.name} · #{store.coolerId}
               </p>
             </div>
@@ -179,7 +185,7 @@ export default function SecurityTicketModal({
             type="button"
             onClick={onClose}
             aria-label="Cerrar ventana"
-            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+            className="rounded-lg p-1.5 text-white/75 transition hover:bg-white/15 hover:text-white"
           >
             <X className="h-4 w-4" />
           </button>

@@ -5,7 +5,6 @@ import CoolerPanel from './components/CoolerPanel'
 import QrModal from './components/QrModal'
 import RecentTickets from './components/RecentTickets'
 import SecurityTicketModal from './components/SecurityTicketModal'
-import SecurityValidationCard from './components/SecurityValidationCard'
 import WhatsAppTicketCard from './components/WhatsAppTicketCard'
 import { MOCK_STORES, STUDIO_CONFIG } from './data/mockStores'
 import { getStockStatus } from './utils/formatters'
@@ -18,7 +17,6 @@ import {
   saveStoreState,
   syncUrlParams,
 } from './utils/storage'
-import { buildTicketPayload } from './utils/whatsappTicket'
 
 export default function App() {
   const [storesMap, setStoresMap] = useState(() => loadStoreState())
@@ -29,7 +27,6 @@ export default function App() {
   const [qrModalRole, setQrModalRole] = useState(null)
   const [qrBaseUrl, setQrBaseUrl] = useState(() => getDefaultQrBaseUrl())
   const [verifiedTicket, setVerifiedTicket] = useState(null)
-  const [highlightSecurity, setHighlightSecurity] = useState(false)
   const [toast, setToast] = useState('')
 
   const activeStore = storesMap[activeStoreId] || Object.values(storesMap)[0]
@@ -47,12 +44,6 @@ export default function App() {
     const timer = window.setTimeout(() => setToast(''), 2800)
     return () => window.clearTimeout(timer)
   }, [toast])
-
-  useEffect(() => {
-    if (!highlightSecurity) return undefined
-    const timer = window.setTimeout(() => setHighlightSecurity(false), 1800)
-    return () => window.clearTimeout(timer)
-  }, [highlightSecurity])
 
   const selectedItems = useMemo(() => {
     return activeStore.inventory
@@ -242,29 +233,9 @@ export default function App() {
     showToast(`Ticket ${ticket.orderId} verificado y listo para WhatsApp.`)
   }
 
-  function handleInlineSecurityValidated({ method, value }) {
-    const payload = buildTicketPayload({
-      store: activeStore,
-      items: selectedItems,
-      validationMethod: method,
-      validationValue: value,
-    })
-    handleTicketCreated(payload)
-  }
-
   function handleRequestSendTicket() {
     if (totalUnits === 0) return
     setIsModalOpen(true)
-  }
-
-  function handlePromptSecurityCard() {
-    if (window.innerWidth < 1024) {
-      setIsModalOpen(true)
-      return
-    }
-    setHighlightSecurity(true)
-    const el = document.getElementById('validacion-seguridad')
-    el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }
 
   function handleQuickFilterLowStock() {
@@ -310,7 +281,7 @@ export default function App() {
             />
           </div>
 
-          {/* Right: Live Ticket Summary + Security Validation + History */}
+          {/* Right: Live Ticket Summary + History */}
           <aside className="space-y-5 lg:sticky lg:top-6 lg:col-span-4">
             <WhatsAppTicketCard
               store={activeStore}
@@ -318,17 +289,8 @@ export default function App() {
               totalUnits={totalUnits}
               estimatedTotal={estimatedTotal}
               verifiedTicket={verifiedTicket}
-              onPromptSecurity={handlePromptSecurityCard}
+              onPromptSecurity={handleRequestSendTicket}
               onRemoveItem={(productId) => handleChangeOrderQty(productId, 0)}
-            />
-
-            <SecurityValidationCard
-              key={activeStoreId}
-              store={activeStore}
-              totalUnits={totalUnits}
-              highlighted={highlightSecurity}
-              isVerified={Boolean(verifiedTicket)}
-              onValidated={handleInlineSecurityValidated}
             />
 
             <RecentTickets tickets={activeStore.recentTickets} />

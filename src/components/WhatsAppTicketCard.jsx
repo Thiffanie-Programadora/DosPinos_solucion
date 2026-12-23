@@ -70,7 +70,7 @@ export default function WhatsAppTicketCard({
             </span>
             <div>
               <p className="text-[10px] font-bold tracking-wider text-emerald-100 uppercase">
-                Paso 1 · Resumen en vivo
+                Resumen del pedido
               </p>
               <h2 className="text-sm font-extrabold tracking-tight text-white">
                 Ticket de Pedido · WhatsApp
@@ -253,10 +253,10 @@ export default function WhatsAppTicketCard({
               type="button"
               disabled={displayUnits === 0}
               onClick={onPromptSecurity}
-              className="flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-300/80 bg-emerald-50/80 px-4 py-3 text-xs font-bold text-emerald-900 shadow-2xs transition hover:border-emerald-400 hover:bg-emerald-100/70 disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-50 disabled:text-slate-400"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#0B2A4A] via-[#124576] to-[#0F6B54] px-4 py-3 text-xs font-bold text-white shadow-md shadow-sky-900/20 transition hover:brightness-110 active:scale-[0.99] disabled:cursor-not-allowed disabled:from-slate-200 disabled:to-slate-200 disabled:text-slate-400 disabled:shadow-none"
             >
-              <ShieldCheck className="h-4 w-4 text-emerald-700" />
-              <span>Validar abajo para desbloquear WhatsApp</span>
+              <ShieldCheck className="h-4 w-4 text-emerald-300" />
+              <span>Confirmar pedido</span>
             </button>
           )}
         </div>
